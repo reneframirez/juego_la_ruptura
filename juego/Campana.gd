@@ -1,5 +1,6 @@
 extends "res://Partida.gd"
 var pulsa = preload("res://Impulso02.gd").new()
+var gancho = preload("res://Gancho07.gd").new()
 var sala = preload("res://Sala01.gd").new()
 func seats(): return 10 if sala.active else 4
 func fill01(value):
@@ -213,8 +214,15 @@ func _ready():
 	bench292.setup(self)
 	sala.setup(self)
 	pulsa.setup(self)
+	gancho.setup(self)
 	tactics292.g = self
 	barriers292.g = self
+	if args.size() and args[0].begins_with("qa07"):
+		in_test = true
+		var test07 = preload("res://Pruebas07.gd").new()
+		add_child(test07)
+		test07.call_deferred("start", self, args[0])
+		return
 	if args.size() and args[0].begins_with("qa28"):
 		in_test = true
 		var test28 = preload("res://Pruebas28.gd").new()
@@ -922,6 +930,9 @@ func _input(ev):
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_MIDDLE and ev.pressed and not ui.pause.visible:
 		order(93)
 		return
+	if ev is InputEventMouseButton and ev.button_index in [MOUSE_BUTTON_XBUTTON1, MOUSE_BUTTON_XBUTTON2] and ev.pressed and not ui.pause.visible:
+		if duel.enabled and duel.is_live(): order(64)
+		return
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
 		trigger = ev.pressed and not ui.pause.visible
 	if ev is InputEventMouseButton and ev.pressed and not ui.pause.visible and ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and peers.has(local_id):
@@ -999,7 +1010,7 @@ func _input(ev):
 				else: shift_press = now
 			KEY_1, KEY_2, KEY_3: order(4 + ev.physical_keycode - KEY_1)
 			KEY_B: order(10)
-			KEY_T: order(11)
+			KEY_T: order(64 if duel.enabled and duel.is_live() else 11)
 			KEY_COMMA, KEY_PERIOD:
 				sensitivity = clampf(sensitivity + (0.1 if ev.physical_keycode == KEY_PERIOD else -.1), 0.3, 2.0)
 				quality.write()
@@ -1197,6 +1208,10 @@ func interact(id, k):
 		if k in [62, 63]:
 			p.desire = 2 if k == 62 else 4
 			p.grace_step = 0.16
+		return
+	if k == 64:
+		if duel.enabled and duel.is_live():
+			if not gancho.lanzar(p) and id == local_id: play("light", -20)
 		return
 	if k == 44:
 		share(id, p)
@@ -2394,7 +2409,7 @@ func broadcast():
 	var ps = { }
 	for id in peers:
 		var p = peers[id]
-		ps[id] = [p.body.position, p.yaw, p.hp, p.dead, p.load, p.weapon, p.mags, p.stock, p.unlock, p.kit, p.loot, p.kills, p.low, p.act, p.lean, p.vigor, p.air, p.swing, p.charge, p.loud, p.pitch, p.heat, p.sprint, p.protect, p.stagger23, p.push23, p.get("zone292", 0), p.get("leg292", 0.0), p.get("hand292", 0.0)]
+		ps[id] = [p.body.position, p.yaw, p.hp, p.dead, p.load, p.weapon, p.mags, p.stock, p.unlock, p.kit, p.loot, p.kills, p.low, p.act, p.lean, p.vigor, p.air, p.swing, p.charge, p.loud, p.pitch, p.heat, p.sprint, p.protect, p.stagger23, p.push23, p.get("zone292", 0), p.get("leg292", 0.0), p.get("hand292", 0.0), gancho.fila(p)]
 	var ms = { }
 	for k in mobs:
 		var m = mobs[k]
@@ -2543,6 +2558,7 @@ func snapshot(ver: int, seq: int, length: int, packed: PackedByteArray):
 		p.protect = a[23]
 		p.stagger23 = a[24]
 		p.push23 = a[25]
+		if a.size() > 29: gancho.leer(p, a[29])
 	for k in mobs.keys():
 		if not d[12].has(k):
 			mobs[k].hp = 1 if mobs[k].get("yield292", false) else 0
@@ -2950,7 +2966,7 @@ func _process(dt):
 					var db = -32.0 if o.low else (-12.0 if o.sprint else -16.0)
 					cue(duel.surface(o.body.position) if duel.enabled else ("grass" if phase == 1 else "stone"), o.body.position, db - (4.0 if ally299 else 0.0))
 		o.model.low = o.low
-		o.model.motion = o.act
+		o.model.motion = 0 if o.act == 6 else o.act
 		o.model.interacting = duel.runner == o.slot if duel.enabled else (phase == 2 and o.swing > 0.05 and near_site(o))
 		o.model.jump = o.air
 		o.model.look_pitch = o.pitch
@@ -3134,7 +3150,7 @@ func _process(dt):
 	land_kick = lerpf(land_kick, 0.0, 1.0 - exp(-11 * dt))
 	drift = drift.lerp(Vector2.ZERO, 1.0 - exp(-10.0 * dt))
 	lean_cam = lerpf(lean_cam, p.lean, 1.0 - exp(-24 * dt))
-	tilt_cam = lerpf(tilt_cam, 0.075 if p.act == 1 else (0.052 if p.act == 2 else 0.0), 1.0 - exp(-12 * dt))
+	tilt_cam = lerpf(tilt_cam, 0.075 if p.act == 1 else (0.052 if p.act == 2 else (-.05 if p.act == 6 else 0.0)), 1.0 - exp(-12 * dt))
 	cam.position = p.body.position + Vector3.UP * (eye - land_kick * (0.12 if visor09.reduced else 1.0)) + Vector3.RIGHT.rotated(Vector3.UP, yaw) * p.lean * 0.365
 	cam.rotation = Vector3(clampf(pitch + rise, -1.43, 1.43), yaw + torque, (-lean_cam * 0.17 + tilt_cam) * (0.14 if visor09.reduced else 1.0))
 	cam.fov = lerpf(float(quality.fov) + (0.0 if visor09.reduced else speed_fx * 5.0), bench292.zoom(p.weapon, bench292.kit(p)), ads)
@@ -3296,7 +3312,9 @@ func _process(dt):
 	last24.draw(p)
 	arsenal.draw(p, dt)
 	crossing.draw(p)
-	if duel.enabled: war.draw(p)
+	if duel.enabled:
+		war.draw(p)
+		gancho.dibujar(p)
 	if duel.enabled and rival.on:
 		rival.ui.draw(p)
 		liga.draw(p, dt)
@@ -3607,12 +3625,12 @@ var land_kick = 0.0
 var lean_cam = 0.0
 var tilt_cam = 0.0
 var drift = Vector2.ZERO
-const MOVES = ["", "DESLIZAMIENTO", "ESQUIVA", "TREPAR", "IMPULSO", "ESCALERA"]
+const MOVES = ["", "DESLIZAMIENTO", "ESQUIVA", "TREPAR", "IMPULSO", "ESCALERA", "GANCHO"]
 func init_motion(p):
 	p.stagger23 = 0.0
 	p.push23 = Vector3.ZERO
 	p.body.floor_snap_length = 0.32
-	p.merge({ "leg292": 0.0, "hand292": 0.0, "zone292": 0, "vigor": 100.0, "recover": 0.0, "act": 0, "duration": 0.0, "rest_move": 0.0, "vector": Vector3.ZERO, "climb_start": Vector3.ZERO, "climb_end": Vector3.ZERO, "tilt": 0.0, "lean": 0.0, "wants_low": false, "kick": 0.0, "charge": -1.0, "heavy": false, "air": false, "dodge": 0.0, "previous": 0.0, "swing": 0.0, "alert": 0.0, "alert_pos": Vector3.ZERO, "loud": 0.0, "step_timer": 0.0, "desire": 0, "grace_step": 0.0 }, true)
+	p.merge({ "leg292": 0.0, "hand292": 0.0, "zone292": 0, "vigor": 100.0, "recover": 0.0, "act": 0, "duration": 0.0, "rest_move": 0.0, "vector": Vector3.ZERO, "climb_start": Vector3.ZERO, "climb_end": Vector3.ZERO, "tilt": 0.0, "lean": 0.0, "wants_low": false, "kick": 0.0, "charge": -1.0, "heavy": false, "air": false, "dodge": 0.0, "previous": 0.0, "swing": 0.0, "alert": 0.0, "alert_pos": Vector3.ZERO, "loud": 0.0, "step_timer": 0.0, "desire": 0, "grace_step": 0.0, "impulso": 0.0, "volaba": false, "gancho": null, "gancho_borde": null, "gancho_paso": null, "gancho_listo": 0.0, "gancho_traba": 0.0 }, true)
 func spend(p, amount):
 	if p.vigor < amount: return false
 	p.vigor -= amount
@@ -3693,6 +3711,13 @@ func move_actor(p, dt):
 	p.buffer = 0.14 if p.jump else p.buffer - dt
 	var run_speed = 13.4 if roles[p.slot] == 2 else 11.6
 	var lateral = Vector2(b.velocity.x, b.velocity.z).length()
+	var recien = grounded and p.volaba
+	p.volaba = not grounded
+	p.impulso = 0.3 if not grounded else p.impulso - dt
+	if p.act == 6:
+		stance(p, false)
+		gancho.avanzar(p, dt)
+		return
 	if p.desire != 0 and p.grace_step <= 0: p.desire = 0
 	if p.act == 1 and ((not p.wants_low and p.duration < 0.36) or axis.dot(p.vector) < -.32):
 		p.act = 0
@@ -3711,7 +3736,7 @@ func move_actor(p, dt):
 			p.duration = 0.52
 			p.rest_move = 1.0
 			p.vector = axis.normalized()
-		elif p.wants_low and not p.low and lateral > 7.2 and axis.length() > 0.2 and spend(p, 22.0):
+		elif p.wants_low and (not p.low or recien) and lateral > 7.2 and axis.length() > 0.2 and spend(p, 22.0):
 			p.act = 1
 			p.duration = 0.53
 			p.rest_move = 0.83
@@ -3722,6 +3747,19 @@ func move_actor(p, dt):
 			p.desire = 0
 			p.loud = 0.55
 			if p.slot == slot: play("roll", -14)
+	elif p.act == 0 and not grounded and p.buffer > 0 and p.dir.y < -.3 and p.rest_move <= 0:
+		# Trepar tambien en pleno salto
+		if ledge(p, forward) and p.slot == slot: play("roll", -14)
+	if p.act == 1 and p.buffer > 0 and grounded and can_stand05(b):
+		# Salto desde el deslizamiento: conserva el impulso, con tope
+		var v07 = Vector2(b.velocity.x, b.velocity.z).limit_length(13.4)
+		b.velocity.x = v07.x
+		b.velocity.z = v07.y
+		p.act = 0
+		p.duration = 0.0
+		p.rest_move = 0.2
+		p.grace = 0.11
+		p.impulso = 0.3
 	var duck = (p.wants_low and p.act == 0) or p.act == 1
 	if blocked05: duck = true
 	stance(p, duck)
@@ -3769,8 +3807,15 @@ func move_actor(p, dt):
 		if axis.length() > 0.2: p.vector = p.vector.lerp(axis.normalized(), dt * 5.0).normalized()
 		move = p.vector * 16.2
 	if p.act != 0: accel = dt * 183.0
-	b.velocity.x = move_toward(b.velocity.x, move.x, accel)
-	b.velocity.z = move_toward(b.velocity.z, move.z, accel)
+	if p.act == 0 and lateral > pace + 0.3 and axis.length() > 0.1 and p.impulso > 0.0 and (not grounded or p.grace_step <= 0.0):
+		# Por encima de la carrera el impulso se gira y se gasta poco a poco, no se corta
+		var h07 = Vector2(b.velocity.x, b.velocity.z) + Vector2(axis.x, axis.z) * dt * 34.0
+		h07 = h07.limit_length(maxf(pace, lateral - (1.7 if not grounded else 15.0) * dt))
+		b.velocity.x = h07.x
+		b.velocity.z = h07.y
+	else:
+		b.velocity.x = move_toward(b.velocity.x, move.x, accel)
+		b.velocity.z = move_toward(b.velocity.z, move.z, accel)
 	b.velocity.y -= 23 * dt
 	if not blocked05 and p.buffer > 0 and p.grace > 0 and p.act not in [1, 2]:
 		b.velocity.y = 8.45
