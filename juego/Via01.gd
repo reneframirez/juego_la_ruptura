@@ -70,7 +70,8 @@ func open_floor():
 	var map = a.maps25.map
 	var w = map.w
 	var h = map.h
-	for o in a.get_node("Escenario").get_children():
+	var viejo = a.get_node_or_null("Escenario")  # los mapas de Mapas08 ya traen el suelo abierto
+	for o in viejo.get_children() if viejo else []:
 		if o.get_meta("tipo", 0) == 4: o.visible = false
 	for o in a.get_children():
 		if not o is StaticBody3D or not o.has_meta("roof"): continue

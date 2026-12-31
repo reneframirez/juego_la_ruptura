@@ -37,14 +37,16 @@ if 'manchas' in que:
     for pot, lim in ((1.35, 90), (1.9, 60)):
         a = np.fft.ifft2(np.fft.fft2(r.normal(size=(256, 256))) * k ** -pot * (k < lim)).real; a = (a - a.mean()) / a.std(); o.append(np.clip(.5 + a * .19, 0, 1))
     Image.fromarray((np.dstack([*o, o[0]]) * 255).astype(np.uint8)).save(S + 'ocaso/manchas.png')
-if 'fusil' in que:
-    D = np.load(S + 'ocaso/fusil2.npz'); L = []; B = open(OUT + 'fusil.bin', 'wb')
+for cual in ('fusil', 'armas'):
+    if cual not in que: continue
+    D = np.load(S + 'ocaso/%s2.npz' % cual); L = []; B = open(OUT + cual + '.bin', 'wb')
     for k, (a, b) in zip(D['nombres'], D['cortes']):
         F = D['f'][a:b].ravel(); c = D['c']; r = np.c_[D['v'], D['n'], D['uv'], D['uv2'], np.sqrt(np.clip(c[:, :3], 0, 1)), c[:, 3]][F].astype(np.float32); q = np.round(r, 4) + 0.
         if k == 'panel': r[:, 6] = (r[:, 2] + .026) / .092; r[:, 7] = (r[:, 1] - .004) / .044; q = r
         _, i0, inv = np.unique(np.ascontiguousarray(q).view(np.dtype((np.void, q.dtype.itemsize * q.shape[1]))).ravel(), return_index=True, return_inverse=True); A = r[i0]; idx = inv.ravel().reshape(-1, 3)[:, ::-1].ravel().astype(np.int32)
         L.append(dict(z=str(k), v=len(A), i=len(idx), pos=B.tell())); [B.write(A[:, x:y].tobytes()) for x, y in ((0, 3), (3, 6), (6, 8), (8, 10), (10, 14))]; B.write(idx.tobytes())
-    json.dump(L, open(OUT + 'fusil.json', 'w')); print('fusil', sum(q['v'] for q in L), 'vert')
+    json.dump(L, open(OUT + cual + '.json', 'w')); print(cual, sum(q['v'] for q in L), 'vert')
+if 'fusil' in que or 'pulido' in que:
     T = S + 'tex/'; h = lambda n: np.asarray(Image.open(T + n).convert('RGB').resize((512, 512)))
     N = open(OUT + 'pulido.rgba', 'wb'); r = np.random.default_rng(2)
     from scipy.ndimage import gaussian_filter
@@ -54,3 +56,4 @@ if 'fusil' in que:
     for s_, k_, ro in ((.9, 26, 165), (1.4, 22, 205)): g, x = granulo(s_, k_); N.write(np.dstack([g, np.full((512, 512), ro) + x * 6, 150 + x * 14]).clip(0, 255).astype(np.uint8).tobytes())
     cu = h('brown_leather_n.jpg'); ca = h('brown_leather_a.jpg'); N.write(np.dstack([cu[..., 0], cu[..., 1], ca[..., 1], np.full((512, 512), 150)]).astype(np.uint8).tobytes())
     yy, xx = np.mgrid[:512, :512]; t = np.sin(xx / 512 * 2 * np.pi * 64); u = np.sin(yy / 512 * 2 * np.pi * 64); w = np.where(((xx // 4 + yy // 4) % 2) == 0, t, u); g, x = granulo(9, 160); N.write(np.dstack([np.clip(128 + t * 34 + (g[..., 0] - 128) * .6, 0, 255), np.clip(128 + u * 34 + (g[..., 1] - 128) * .6, 0, 255), np.full((512, 512), 225), 140 + w * 30 + x * 12]).clip(0, 255).astype(np.uint8).tobytes())
+    wd = h('american_walnut_veneer_d.jpg').astype(np.float32); wn = h('american_walnut_veneer_n.jpg'); wa = h('american_walnut_veneer_a.jpg'); wl = wd.mean(2); wl = (wl / wl.mean()) ** 1.8; N.write(np.dstack([wn[..., 0], wn[..., 1], np.clip(wa[..., 1] * .75, 60, 255), np.clip((wl - .62 + .0) / .75 * 255 * 1.0 + 0, 0, 255)]).astype(np.uint8).tobytes())   # 5 nogal

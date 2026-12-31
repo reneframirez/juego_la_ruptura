@@ -67,17 +67,18 @@ func soltar(a, mat, nombre):
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	a.add_child(n)
 	return n
-func montar(a, b, mat, grid):
+func montar(a, b, mat, grid, horneado = false):
 	rng.seed = 802
 	# Las piezas recortadas van aparte: descartar pixeles frena a la grafica en todo lo que comparta material
 	var calado = mat.duplicate()
 	calado.shader = Shader.new()
 	calado.shader.code = mat.shader.code.replace("//CALADO", "if(t.a<.45)discard;")
-	b.ornamento04 = calado # para que los apagones de Sabotaje tambien la oscurezcan
-	empezar(); tendido(); soltar(a, mat, "Porteno")
-	empezar(); ropa(); rayados(grid); b.trim.append(soltar(a, calado, "Ropa"))
-	empezar(); palmeras(); b.trim.append(soltar(a, calado, "Palmeras"))
-	empezar(); lanchas(); soltar(a, mat, "Lanchas")
+	if not horneado: b.ornamento04 = calado # para que los apagones de Sabotaje tambien la oscurezcan
+	if not horneado:
+		empezar(); tendido(); soltar(a, mat, "Porteno")
+		empezar(); ropa(); rayados(grid); b.trim.append(soltar(a, calado, "Ropa"))
+		empezar(); palmeras(); b.trim.append(soltar(a, calado, "Palmeras"))
+		empezar(); lanchas(); soltar(a, mat, "Lanchas")
 	for n in cerros(a): b.trim.append(n)
 	b.trim.append(gaviotas(a))
 func tendido():

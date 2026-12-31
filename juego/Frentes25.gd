@@ -1,4 +1,5 @@
 extends RefCounted
+const Mapas08 = preload("res://Mapas08.gd")
 const NAMES = ["Puente del Ocaso", "Puerto de Ceniza", "Estación Fantasma", "Acrópolis", "Distrito Neón", "Bosque Rojo", "Valparaíso"]
 const INFO = ["Murallas y bóvedas  ·  Pasarela inferior", "Contenedores  ·  Miradores portuarios", "Vagones abiertos  ·  Combate cercano", "Templos  ·  Mercado y catacumbas", "Pasarelas elevadas  ·  Garajes", "Cabañas  ·  Aserradero y río", "Ascensor  ·  Paseo y muelle"]
 const BRIDGE = { "w": 90, "h": 45, "z": [-20, 20], "spawn": 84.5, "home": 68, "targets": ["Templo", "Central"], "lanes": ["Galería alta", "Mercado", "Bóvedas"] }
@@ -39,6 +40,7 @@ func path():
 func assets():
 	if current == 6: return preload("res://Valpo06.gd").archivos()
 	if current == 0: return Array(preload("res://Ocaso08.gd").archivos())
+	if Mapas08.hay(current): return Mapas08.archivos(current)
 	return preload("res://Arenas296.gd").archivos(current)
 func surface(q):
 	for i in range(map.surfaces.size() - 1, -1, -1):
@@ -57,6 +59,9 @@ func build(a, b):
 	var i = current
 	if i == 6:
 		preload("res://Valpo06.gd").crear(a, b)
+	elif Mapas08.hay(i):
+		a.ocaso08 = true
+		Mapas08.crear(a, b, i)
 	else:
 		var env = a.atmosphere
 		var night = i in [2, 4]
@@ -97,17 +102,19 @@ func build(a, b):
 		gem.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		gem.albedo_color = Color("ffb349" if j == 0 else "46eeff")
 		b.colors.append(gem)
-		for k in 2:
-			a.cone(spin, Vector3.UP * (-.34 + 0.68 * k), 0.014 if not k else 0.41, 0.41 if not k else 0.014, 0.68, "ffce65", 6).material_override = gem
-			var tor = MeshInstance3D.new()
-			tor.mesh = TorusMesh.new()
-			tor.mesh.inner_radius = 0.72 + 0.13 * k
-			tor.mesh.outer_radius = 0.76 + 0.13 * k
-			tor.mesh.rings = 25
-			tor.mesh.ring_segments = 5
-			tor.material_override = gem
-			spin.add_child(tor)
-			tor.rotation = Vector3(0.79 + k * 1.3, 1.0 + k * 0.9, 0)
+		if b.arena08: b.nucleos.append(Mapas08.O.nucleo(spin, gem.albedo_color))
+		else:
+			for k in 2:
+				a.cone(spin, Vector3.UP * (-.34 + 0.68 * k), 0.014 if not k else 0.41, 0.41 if not k else 0.014, 0.68, "ffce65", 6).material_override = gem
+				var tor = MeshInstance3D.new()
+				tor.mesh = TorusMesh.new()
+				tor.mesh.inner_radius = 0.72 + 0.13 * k
+				tor.mesh.outer_radius = 0.76 + 0.13 * k
+				tor.mesh.rings = 25
+				tor.mesh.ring_segments = 5
+				tor.material_override = gem
+				spin.add_child(tor)
+				tor.rotation = Vector3(0.79 + k * 1.3, 1.0 + k * 0.9, 0)
 		a.light_at(x + Vector3.UP * 2.8, "ffb349" if not j else "46eeff", 2.0, 7.0)
 	if i == 5:
 		a.grove(true)

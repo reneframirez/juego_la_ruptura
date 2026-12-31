@@ -628,7 +628,7 @@ func draw(p):
 		else:
 			g.cam.position = p.body.position + Vector3.UP * 0.64
 			g.cam.rotation.x = clampf(g.cam.rotation.x, -.44, 0.44)
-	if rule in [4, 6, 7, 8] and not g.arena.ocaso08:  # en el puente nuevo quedan como decorado
+	if rule in [4, 6, 7, 8] and not (g.arena.ocaso08 and g.maps25.current == 0):  # en el puente nuevo quedan como decorado
 		for node in g.arena.puente.pillars: node.hide()
 	display_drops()
 	if rule == 0: bomb()

@@ -1,10 +1,11 @@
 extends Node3D
 const FACTORY = preload("res://Forja292.gd")
 var model_id = 0
-# 0.8: el fusil (1) y las manos usan modelos detallados de ocaso08
+# Las armas en primera persona y las manos usan modelos detallados de ocaso08 (fusil: 0.8, las otras diez: 0.9)
 const NUEVO = "res://ocaso08/"
 static var modelos = {}
 static var acabado
+static var acabado2
 var panel
 static func modelo(n):
 	if modelos.is_empty():
@@ -19,6 +20,13 @@ static func modelo(n):
 		acabado.set_shader_parameter("pulido", t)
 		acabado.set_shader_parameter("ao", load(NUEVO + "fusil_ao.res"))
 		for k in modelos: modelos[k].surface_set_material(0, acabado)
+		acabado2 = acabado.duplicate()
+		acabado2.set_shader_parameter("realce", 2.1)
+		acabado2.set_shader_parameter("ao", load(NUEVO + "armas_ao.res"))
+		var otras = load(NUEVO + "armas.res").get_meta("mallas")
+		for k in otras:
+			otras[k].surface_set_material(0, acabado2)
+			modelos[k] = otras[k]
 	return modelos[n]
 func pieza08(n):
 	var item = MeshInstance3D.new()
@@ -36,15 +44,39 @@ func fusil08():
 	panel = pieza08("panel")
 	panel.material_override = ShaderMaterial.new()
 	panel.material_override.shader = load(NUEVO + "Panel.gdshader")
-	if code % 3 == 1:
-		var vidrio = MeshInstance3D.new()
-		vidrio.mesh = QuadMesh.new()
-		vidrio.mesh.size = Vector2(0.058, 0.066)
-		vidrio.position = Vector3(0, 0.12, -.045)
-		vidrio.material_override = ShaderMaterial.new()
-		vidrio.material_override.shader = load(NUEVO + "Lente.gdshader")
-		vidrio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(vidrio)
+	if code % 3 == 1: vidrio08()
+func vidrio08():
+	var vidrio = MeshInstance3D.new()
+	vidrio.mesh = QuadMesh.new()
+	vidrio.mesh.size = Vector2(0.058, 0.066)
+	vidrio.position = Vector3(0, 0.12, -.045)
+	vidrio.material_override = ShaderMaterial.new()
+	vidrio.material_override.shader = load(NUEVO + "Lente.gdshader")
+	vidrio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(vidrio)
+# Las otras diez: cuerpo, cargador y corredera propios; miras, bocas y agarres del fusil corridos a su lugar
+func otra09(w):
+	var a = "a%d_" % w
+	core = pieza08(a + "nucleo")
+	mag = pieza08(a + "cargador")
+	slide = pieza08(a + "corredera")
+	var n = code % 3
+	pieza08(a + "mira0" if n == 0 else "mira%d" % n)
+	if n == 1: vidrio08()
+	var m = int(code / 3) % 3
+	for x in ([-.031, 0.031] if w == 7 else [0.0]):
+		if m == 0 and w in [0, 5, 7, 8, 9]: break # ya traen su propia boca
+		var b = pieza08("boca%d" % m)
+		var e = 0.78 if w == 7 else (0.86 if w in [0, 8] else 1.0)
+		b.scale = Vector3(e, e, 1.0)
+		b.position = Vector3(x, [0.008, 0, 0, 0, 0, 0, 0, 0.008, 0.018, 0, 0][w], 0.98 - FACTORY.TIP[w])
+	grip = Node3D.new()
+	add_child(grip)
+	var g = int(code / 9)
+	if g > 0 and w not in [0, 8]:
+		grip.free()
+		grip = pieza08("agarre%d" % g)
+		grip.position = Vector3(0, -.016 if w == 2 else -.004, 0.03 if w in [2, 3, 9] else 0.0)
 func municion(parte):
 	if panel: panel.material_override.set_shader_parameter("carga", parte)
 var core
@@ -66,6 +98,7 @@ func mount(world, w, kit = -1, hands = false, paint = ""):
 	model_id = w
 	code = kit if kit >= 0 else defaults(w)
 	if w == 1 and hands: fusil08()
+	elif hands: otra09(w)
 	else:
 		core = piece(0)
 		mag = piece(1)

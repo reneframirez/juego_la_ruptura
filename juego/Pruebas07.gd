@@ -47,6 +47,9 @@ func start(game, arg):
 	if arg == "qa07-super-host" or arg == "qa07-super-cliente":
 		await lan_super(arg == "qa07-super-host")
 		return
+	if arg.begins_with("qa07-mapa"):
+		await mapa08(int(arg.substr(9, 1)), int(arg.substr(10, 1)))
+		return
 	if arg == "qa07-mira":
 		await mira()
 		return
@@ -670,6 +673,33 @@ func efectos():
 	g.quality.active = 1
 	cerrar("efectos")
 
+func mapa08(m, n):
+	# qa07-mapa<mapa><calidad>: seis vistas repartidas, con tiempo por cuadro
+	await sala(2, m, 1, 1)
+	g.quality.active = n
+	g.quality.apply()
+	p = g.peers[1]
+	p.protect = 9999.0
+	var w = g.maps25.map
+	var s = float(w.spawn)
+	var a = float(w.z[0]); var b = float(w.z[1])
+	var vistas = {"salida": [Vector3(-s, 0.1, 0), Vector3(-s * 0.4, 2.5, -3)], "sitio_a": [Vector3(11, 0.1, a + 9), Vector3(-1, 2.4, a)], "sitio_b": [Vector3(-11, 0.1, b - 9), Vector3(1, 2.4, b)],
+		"centro": [Vector3(-s * 0.5, 0.1, 3), Vector3(6, 3, -4)], "rival": [Vector3(s * 0.3, 0.1, 5), Vector3(s, 5, -4)], "alto": [Vector3(-6, 5.0, a * 0.5), Vector3(s * 0.5, 1.5, b * 0.8)]}
+	for k in vistas:
+		var q = vistas[k]
+		var lugar = q[0] if k == "alto" else g.maps25.safe_point(q[0])
+		p.body.position = lugar + Vector3.UP * 0.1; p.body.velocity = Vector3.ZERO
+		var d = q[1] - (lugar + Vector3.UP * 1.55)
+		g.yaw = atan2(-d.x, -d.z); g.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+		p.yaw = g.yaw; p.pitch = g.pitch
+		await delay(0.45 if k != "alto" else 0.05)
+		if k == "alto": g.set_physics_process(false); g.cam.position = lugar + Vector3.UP * 1.6; g.cam.rotation = Vector3(g.pitch, g.yaw, 0)
+		await foto(k)
+		medir_uno(k)
+		await get_tree().process_frame
+		g.set_physics_process(true)
+	cerrar("mapa")
+func medir_uno(k): print("FOTO ", k, " tri ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), "  llamadas ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 func mira():
 	# El fusil apuntando con cada mira y recargando
 	await sala(2, 0, 1, 1)
@@ -778,13 +808,14 @@ func volcar(mapa):
 		var veces = [n.global_transform] if n is MeshInstance3D else range(n.multimesh.instance_count).map(func(i): return n.global_transform * n.multimesh.get_instance_transform(i))
 		for k in malla.get_surface_count():
 			var arr = malla.surface_get_arrays(k)
-			var v = arr[Mesh.ARRAY_VERTEX]; var c = arr[Mesh.ARRAY_COLOR]; var u = arr[Mesh.ARRAY_TEX_UV]; var ix = arr[Mesh.ARRAY_INDEX]
+			var v = arr[Mesh.ARRAY_VERTEX]; var c = arr[Mesh.ARRAY_COLOR]; var u = arr[Mesh.ARRAY_TEX_UV]; var ix = arr[Mesh.ARRAY_INDEX]; var w = arr[Mesh.ARRAY_TEX_UV2] if mapa == 6 else null
 			var mat = n.material_override if n.material_override else malla.surface_get_material(k)
-			var fila = { "nombre": String(n.name), "ruta": String(a.get_path_to(n)), "tipo": n.get_meta("tipo", -1), "v": v.size(), "c": 0 if c == null else c.size(), "u": 0 if u == null else u.size(), "i": 0 if ix == null else ix.size(), "mat": "" if not mat else (mat.shader.resource_path if mat is ShaderMaterial and mat.shader else ("std " + (mat.albedo_color.to_html() if mat is StandardMaterial3D else ""))), "t": veces.map(func(t): return [t.basis.x.x, t.basis.x.y, t.basis.x.z, t.basis.y.x, t.basis.y.y, t.basis.y.z, t.basis.z.x, t.basis.z.y, t.basis.z.z, t.origin.x, t.origin.y, t.origin.z]), "pos": salida.get_position() }
+			var fila = { "nombre": String(n.name), "ruta": String(a.get_path_to(n)), "tipo": n.get_meta("tipo", -1), "v": v.size(), "c": 0 if c == null else c.size(), "u": 0 if u == null else u.size(), "i": 0 if ix == null else ix.size(), "w": 0 if w == null else w.size(), "mat": "" if not mat else (mat.shader.resource_path if mat is ShaderMaterial and mat.shader else ("std " + (mat.albedo_color.to_html() if mat is StandardMaterial3D else ""))), "t": veces.map(func(t): return [t.basis.x.x, t.basis.x.y, t.basis.x.z, t.basis.y.x, t.basis.y.y, t.basis.y.z, t.basis.z.x, t.basis.z.y, t.basis.z.z, t.origin.x, t.origin.y, t.origin.z]), "pos": salida.get_position() }
 			salida.store_buffer(v.to_byte_array())
 			if fila.c: salida.store_buffer(c.to_byte_array())
 			if fila.u: salida.store_buffer(u.to_byte_array())
 			if fila.i: salida.store_buffer(ix.to_byte_array())
+			if fila.w: salida.store_buffer(w.to_byte_array())
 			lista.append(fila)
 	salida.close()
 	var f = FileAccess.open("user://mapa.json", FileAccess.WRITE); f.store_string(JSON.stringify(lista)); f.close()

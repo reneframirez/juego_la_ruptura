@@ -11,6 +11,9 @@ uniform float exposicion = 1.12;
 uniform vec3 sol = vec3(.521, .455, -.722);
 uniform vec3 color_sol = vec3(2.1, 1.449, .945);
 uniform float brillo_neon = 2.2;
+uniform vec3 relleno = vec3(.150, .165, .205);
+uniform float charcos = 0.;
+uniform vec4 apagones299 = vec4(0.);
 varying vec3 wp;
 varying vec3 wn;
 varying flat int capa;
@@ -22,25 +25,37 @@ void vertex(){
 	tinte = COLOR.rgb * COLOR.rgb;
 }
 void fragment(){
-	if(capa == 15){ ALBEDO = (tinte * .75 + .25 * tinte.g) * brillo_neon; }
+	float luz_on = 1.;
+	if(apagones299.z + apagones299.w > 0.){ // Cortar la luz de una zona en Sabotaje
+		vec2 dz = wp.zz - apagones299.xy; vec2 z2 = (1. - smoothstep(vec2(164.), vec2(430.), dz * dz + vec2(wp.x * wp.x))) * apagones299.zw; luz_on = 1. - max(z2.x, z2.y);
+	}
+	if(capa == 15){ ALBEDO = (tinte * .75 + .25 * tinte.g) * brillo_neon * mix(.08, 1., luz_on); }
 	else {
 		vec3 n = normalize(wn), V = normalize(CAMERA_POSITION_WORLD - wp);
 		vec4 L = texture(luz, UV2); L *= L; vec3 ind = L.rgb * 4.; float s = L.a;
-		ind = mix(ind, vec3(dot(ind, vec3(.3, .5, .2))), .18); ind += vec3(.150, .165, .205) * exp(-6. * dot(ind, vec3(.33)));
-		vec3 alb = texture(color_capas, vec3(UV, float(capa))).rgb * 3. * tinte;
+		ind = mix(ind, vec3(dot(ind, vec3(.3, .5, .2))), .18); ind += relleno * exp(-6. * dot(ind, vec3(.33)));
+		vec2 uv = UV; float hierba = 0.;
+		if(capa == 13){ // suelo del bosque: UV.x lleva cuanto pasto hay
+			uv = wp.xz * .294; hierba = smoothstep(.36, .64, UV.x + (texture(manchas, wp.xz * .06).g - .5) * 1.1);
+		}
+		vec3 alb = texture(color_capas, vec3(uv, float(capa))).rgb * 3. * tinte;
+		if(capa == 13) alb = mix(alb, texture(color_capas, vec3(wp.xz * .23, 14.)).rgb * vec3(.255, .30, .135), hierba);
 		// variacion grande: rompe la repeticion y ensucia
 		vec2 pg = abs(n.y) > .7 ? wp.xz : vec2(wp.x + wp.z, wp.y);
 		float g = texture(manchas, pg * .021).r;
 		alb *= .72 + .56 * g;
 		vec3 spec = vec3(0.);
 		if(nivel > 0){
-			vec4 r = texture(relieve, vec3(UV, float(capa)));
+			vec4 r = texture(relieve, vec3(uv, capa == 13 && hierba > .5 ? 14. : float(capa)));
 			vec2 d = (r.xy * 2. - 1.);
-			bool metal = capa == 3 || capa == 8;
+			bool metal = capa == 3 || capa == 8 || capa == 9;
 			float agua = 0.;
 			if((capa == 2 || capa == 8) && n.y > .93){
 				agua = smoothstep(.58, .70, texture(manchas, wp.xz * .013 + .37).g + (.5 - r.a) * .16);
 				d *= 1. - agua; alb *= 1. - .5 * agua;
+			} else if(charcos > 0. && (capa == 4 || capa == 10) && n.y > .93 && wp.y < .12){
+				agua = smoothstep(.62 - charcos * .2, .72 - charcos * .14, texture(manchas, wp.xz * .017 + .21).g + (.5 - r.a) * .2);
+				d *= 1. - agua; alb *= 1. - .45 * agua;
 			}
 			vec3 an = abs(n); vec3 T, U;
 			if(an.y > .7){ T = vec3(1., 0., 0.); U = vec3(0., 0., -1.); }
@@ -66,6 +81,7 @@ void fragment(){
 		// hombro suave: el sol no quema la piedra clara
 		float l = max(c.r, max(c.g, c.b));
 		if(l > .5) c *= (.5 + .46 * (1. - exp((.5 - l) * 1.7))) / l;
+		if(luz_on < 1.) c = mix(c * vec3(.20, .30, .50) + vec3(.004, .010, .018), c, luz_on);
 		ALBEDO = c;
 	}
 }

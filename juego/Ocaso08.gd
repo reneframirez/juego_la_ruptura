@@ -138,8 +138,11 @@ static func atmosfera(a):
 	a.sun.basis = Basis.looking_at(-SOL)
 static func calidad(b, v):
 	b.material.set_shader_parameter("nivel", 0 if v == 0 else 1)
-	var vieja = b.arena08.get_node_or_null("Galeria")
-	if vieja: vieja.hide()  # la misma galeria ya viene horneada
+	for n in ["Galeria", "Entradas", "GaleriaAlta", "SueloDePasos"] if not b.finos.is_empty() and b.arena08.maps25 and b.arena08.maps25.current > 0 else ["Galeria"]:
+		var vieja = b.arena08.get_node_or_null(n)
+		if vieja:  # lo mismo ya viene horneado
+			vieja.set_script(null)
+			vieja.hide()
 	var corte = [30.0, 42.0, 60.0, 95.0, 130.0][v]
 	for p in b.finos: p.visibility_range_end = [20.0, 30.0, 50.0, 80.0, 120.0][v]
 	for p in b.cerca: p.visibility_range_end = corte
