@@ -5,7 +5,7 @@ const DIR = "res://ocaso08/"
 # sol, color del sol ya con su fuerza, exposicion, neon, relleno de sombras, charcos, niebla [color, densidad], ambiente [color, fuerza], sol movil [color, fuerza], carteles que brillan
 const LUZ = {
 	1: {sol = Vector3(-.62165, .50133, -.60159), color = Vector3(2.0, 1.52, 1.04), expo = 1.10, neon = 1.7, relleno = Vector3(.21, .225, .26), charcos = .75, niebla = ["8a8683", .0036], ambiente = ["a9b0bd", .95], movil = ["ffdcb4", 1.25], brilla = 0.0},
-	2: {sol = Vector3(-.4996, .5795, -.6444), color = Vector3.ZERO, expo = 1.35, neon = 1.5, relleno = Vector3(.030, .040, .046), charcos = .9, niebla = ["0d1a20", .010], ambiente = ["a3bbc4", .95], movil = ["bfe0ea", .7], brilla = .75},
+	2: {sol = Vector3(-.4996, .5795, -.6444), color = Vector3.ZERO, expo = 2.35, neon = 1.0, relleno = Vector3(.120, .145, .160), charcos = .9, niebla = ["0d1a20", .010], ambiente = ["a3bbc4", .95], movil = ["bfe0ea", .7], brilla = .75},
 	3: {sol = Vector3(-.4996, .5795, -.6444), color = Vector3(2.2, 1.76, 1.232), expo = 1.02, neon = 1.8, relleno = Vector3(.17, .175, .205), charcos = 0.0, niebla = ["a39a90", .0026], ambiente = ["b9bccb", 1.0], movil = ["ffdfb0", 1.4], brilla = 0.0},
 	4: {sol = Vector3(-.45111, .70173, -.55136), color = Vector3(.165, .204, .30), expo = 1.35, neon = 1.5, relleno = Vector3(.055, .050, .085), charcos = 1.0, niebla = ["2a2036", .0062], ambiente = ["a8a2cf", 1.0], movil = ["b9c8ff", .8], brilla = .95},
 	5: {sol = Vector3(-.4996, .5795, -.6444), color = Vector3(2.0, 1.66, 1.2), expo = 1.08, neon = 1.7, relleno = Vector3(.15, .17, .165), charcos = 0.0, niebla = ["8f968e", .0058], ambiente = ["a7b7ae", .92], movil = ["ffe3b6", 1.25], brilla = 0.0},

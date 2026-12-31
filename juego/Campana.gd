@@ -3259,6 +3259,7 @@ func _process(dt):
 		if p.get("leg292", 0.0) > stage_time: ui.effort.text = "PIERNA   /   Lentitud"
 		elif p.get("hand292", 0.0) > stage_time: ui.effort.text = "BRAZO   /   Pulso inestable"
 	extra.cycle_reload(1.0 - clampf(p.load / reload_period(p), 0.0, 1.0), recoil)
+	extra.al_ojo(ads)
 	if not strike and p.load <= 0:
 		var bend = clampf(p.body.velocity.dot(cam.global_basis.x) * 0.008, -.055, 0.055)
 		if not visor09.reduced: gun.rotation.z -= bend * (1.0 - ads)

@@ -38,7 +38,7 @@ func fusil08():
 	core = pieza08("nucleo")
 	mag = pieza08("cargador")
 	slide = pieza08("corredera")
-	pieza08("mira%d" % (code % 3))
+	mira = pieza08("mira%d" % (code % 3))
 	pieza08("boca%d" % (int(code / 3) % 3))
 	grip = pieza08("agarre%d" % int(code / 9))
 	panel = pieza08("panel")
@@ -61,7 +61,7 @@ func otra09(w):
 	mag = pieza08(a + "cargador")
 	slide = pieza08(a + "corredera")
 	var n = code % 3
-	pieza08(a + "mira0" if n == 0 else "mira%d" % n)
+	mira = pieza08(a + "mira0" if n == 0 else "mira%d" % n)
 	if n == 1: vidrio08()
 	var m = int(code / 3) % 3
 	for x in ([-.031, 0.031] if w == 7 else [0.0]):
@@ -77,6 +77,14 @@ func otra09(w):
 		grip.free()
 		grip = pieza08("agarre%d" % g)
 		grip.position = Vector3(0, -.016 if w == 2 else -.004, 0.03 if w in [2, 3, 9] else 0.0)
+# Al llevar la mira telescopica al ojo el tubo se ensancha y se acorta, para que se vea bien a traves
+func al_ojo(t):
+	if not mira or code % 3 != 2 or t == ojo: return
+	ojo = t
+	mira.scale = Vector3(1.0 + 0.45 * t, 1.0 + 0.45 * t, 1.0 - 0.80 * t)
+	mira.position = Vector3(0, -0.115 * 0.45 * t, 0.056 * t)
+var mira
+var ojo = 0.0
 func municion(parte):
 	if panel: panel.material_override.set_shader_parameter("carga", parte)
 var core

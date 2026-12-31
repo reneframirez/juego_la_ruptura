@@ -134,5 +134,5 @@ void fragment(){
 		vec2 a=(1.-smoothstep(vec2(164.),vec2(430.),delta*delta+vec2(world.x*world.x)))*apagones299.zw;
 		c*=mix(vec3(1.),vec3(.24,.34,.52),max(a.x,a.y));
 	}
-	ALBEDO=c;
+	ALBEDO=mix(vec3(dot(c,vec3(.35,.5,.15))),c,.84);
 }

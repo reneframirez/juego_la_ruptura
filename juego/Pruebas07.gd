@@ -56,6 +56,9 @@ func start(game, arg):
 	if arg.begins_with("qa07-mapa"):
 		await mapa08(int(arg.substr(9, 1)), int(arg.substr(10, 1)))
 		return
+	if arg.begins_with("qa07-punto"):
+		await punto(int(arg.right(1)))
+		return
 	if arg == "qa07-mira":
 		await mira()
 		return
@@ -782,6 +785,31 @@ func mira():
 		await delay(0.24)
 		await foto("recarga%d" % k)
 	cerrar("mira")
+func punto(mitad):
+	# qa07-punto<0|1>: cada arma apuntando, para ver que la mira quede en el centro; y a media recarga
+	await sala(2, 0, 1, 1)
+	g.quality.active = 1
+	p = g.peers[1]
+	p.unlock = 2047
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	for w in (range(0, 6) if mitad == 0 else range(6, 11)):
+		p.protect = 9999.0
+		p.body.position = Vector3(-55, 0.1, -4)
+		g.yaw = -1.35; g.pitch = 0.03
+		p.weapon = w; p.load = 0.0
+		var ev = InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_RIGHT; ev.pressed = true
+		Input.parse_input_event(ev)
+		await delay(1.3)
+		await foto("punto%02d" % w)
+		ev = ev.duplicate(); ev.pressed = false
+		Input.parse_input_event(ev)
+		await delay(0.4)
+		p.mags[w] = 1
+		p.load = g.reload_period(p)
+		await delay(g.reload_period(p) * 0.4)
+		await foto("carga%02d" % w)
+	cerrar("punto")
 func manos(mitad):
 	# Las 11 armas con los guantes nuevos: 0 = primeras seis, 1 = el resto
 	await sala(2, 0, 1, 1)

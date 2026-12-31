@@ -106,6 +106,13 @@ def mira(n):
             for i in range(20):
                 a = math.tau * (i + .5) / 20; caja((math.cos(a) * r, .115 + math.sin(a) * r, (z0 + z1) / 2), (.005, 2.08 * r * math.tan(math.pi / 20) + .001, z0 - z1), METAL, 'cuerpo' if r > .035 else 'oscuro', 0, rotz(a))
         tubo((0, .142, -.075), (0, .166, -.075), .017, .015, METAL, 'claro', 14); tubo((.028, .115, -.075), (.054, .115, -.075), .017, .015, METAL, 'claro', 14)
+def destapa(v, n, f, i, j):
+    """los anillos de la mira telescopica son tubos con tapa: se anulan las tapas para poder mirar a traves"""
+    k = 0
+    for t in range(i, j):
+        q = np.array(f[t]); r = np.hypot(v[q, 0], v[q, 1] - .115)
+        if (abs(n[q, 2]) > .9).all() and ((abs(r - .036) < 4e-4) | (r < 4e-4)).all(): f[t] = type(f[t])([q[0]] * 3) if isinstance(f[t], (list, tuple)) else q[0]; k += 1
+    print('tapas quitadas', k)
 def boca(n):
     z = -.98
     if n == 0:
@@ -178,5 +185,6 @@ if __name__ == '__main__':
     for n in range(3): toma('mira%d' % n, mira, n); toma('boca%d' % n, boca, n); toma('agarre%d' % n, agarre, n)
     toma('izquierda', mano, 0); toma('derecha', mano, 1)
     c = np.concatenate(G2.c); uv = np.concatenate(G2.uv) / 10
+    destapa(np.concatenate(G2.v) / 10, np.concatenate(G2.n), G2.f, *R['mira2'])
     np.savez(os.environ['OCASO'] + '/ocaso/fusil.npz', v=np.concatenate(G2.v) / 10, n=np.concatenate(G2.n), uv=uv, c=c, f=np.array(G2.f), eje=np.array(G2.eje), pieza=np.array(G2.pieza), nombres=np.array(list(R)), cortes=np.array(list(R.values())))
     print({k: b - a for k, (a, b) in R.items()})

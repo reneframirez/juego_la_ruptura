@@ -30,6 +30,9 @@ def carta():
     uv2 = np.zeros((len(v), 2), np.float32); r = (q - lo[g][:, None]) / np.maximum(m[g][:, None], 1e-6)
     # el contenido va de 1 a bloque-1, estirado para usar todo el bloque
     u = pos[g][:, None] + 1 + r * (b[g][:, None] - 2); u[gem[g]] = 2.; uv2[f.ravel()] = (u / LADO).reshape(-1, 2); D['uv2'] = uv2; np.savez(S + 'ocaso/obra2.npz', **D)
+    B = np.zeros((LADO, LADO), np.int32)     # que carta ocupa cada texel, para limpiar el ruido sin mezclar cartas
+    for i in np.flatnonzero(~gem): B[pos[i, 1]:pos[i, 1] + b[i, 1], pos[i, 0]:pos[i, 0] + b[i, 0]] = i + 1
+    np.save(S + 'ocaso/bloques.npy', B)
 def sombra(v, f, c, n, uv2, emi):
     """copas y troncos que no estan en la malla (tienen su propio dibujo) pero si dan sombra"""
     if not C.get('arboles'): return v, f, c, n, uv2, emi

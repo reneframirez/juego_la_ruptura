@@ -1,8 +1,19 @@
 import os
 """obra2.npz + luces -> bruto para Godot. uso: OCASO=<trabajo>/m<n> sale.py malla luz | OCASO=<trabajo> sale.py tex"""
-import sys, json, numpy as np
+import sys, json, math, numpy as np
 from PIL import Image
 S = os.environ['OCASO'] + '/'; OUT = S + 'ocaso/bruto/'; os.makedirs(OUT, exist_ok=True); que = sys.argv[1:]; C = json.load(open(S + 'conf.json')) if os.path.exists(S + 'conf.json') else {}
+def limpia(ind, B):
+    """suaviza el ruido dentro de cada carta: el color con radio amplio y la claridad con uno corto que respeta los bordes de sombra"""
+    y = ind.mean(2); ok = y > 1e-4; col = ind / np.maximum(y, 1e-4)[..., None]; ly = np.log(y + .01); M = 6; n = len(y)
+    den = np.zeros(y.shape, np.float32); num = np.zeros(ind.shape, np.float32); d2 = den.copy(); n2 = den.copy(); P = lambda a: np.pad(a, [(M, M), (M, M)] + [(0, 0)] * (a.ndim - 2)); pb, pok, pi, py, pl = P(B), P(ok), P(ind), P(y), P(ly)
+    for dy in range(-M, M + 1):
+        for dx in range(-M, M + 1):
+            r = dx * dx + dy * dy
+            if r > M * M: continue
+            s = (slice(M + dy, M + dy + n), slice(M + dx, M + dx + n)); w = ((pb[s] == B) & pok[s]).astype(np.float32); g = w * math.exp(-r / 14.); den += g; num += pi[s] * g[..., None]
+            if r <= 9: g = w * math.exp(-r / 4.) * np.exp(-((pl[s] - ly) / .55) ** 2); d2 += g; n2 += py[s] * g
+    c = num / np.maximum(num.mean(2, keepdims=True), 1e-6); return np.where((ok & (den > 0))[..., None], c * (n2 / np.maximum(d2, 1e-6))[..., None], ind).astype(np.float32)
 if 'malla' in que:
     D = np.load(S + 'ocaso/obra2.npz'); v, f, n, uv, uv2, c, pz = (D[k] for k in ('v', 'f', 'n', 'uv', 'uv2', 'c', 'pieza')); P = v[f]; cen = P.mean(1)
     capa = np.round(c[f[:, 0], 3] * 15).astype(int)
@@ -23,7 +34,9 @@ if 'malla' in que:
 if 'luz' in que:
     sol = np.load(S + 'ocaso/luz_sol.npy').astype(np.float32).mean(2); todo = np.load(S + 'ocaso/luz_todo.npy').astype(np.float32); ind = np.clip(todo - sol[..., None] * np.array(C['color']) * C['fuerza'], 0, 8)
     from scipy.ndimage import median_filter
-    ind = np.stack([median_filter(ind[..., i], 3) for i in range(3)], 2); e = max(1, len(sol) // 1024); ind[:e, :e] = np.array({1: (.46, .46, .48), 2: (.05, .07, .08), 3: (.50, .48, .50), 4: (.14, .10, .22), 5: (.40, .44, .42), 6: (.50, .54, .60)}[C['mapa']]); sol[:e, :e] = .15 if C['fuerza'] > 1 else 0
+    ind = np.stack([median_filter(ind[..., i], 3) for i in range(3)], 2)
+    if C.get('luces'): ind = limpia(ind, (lambda B: B[::len(B) // len(ind), ::len(B) // len(ind)])(np.load(S + 'ocaso/bloques.npy')))
+    e = max(1, len(sol) // 1024); ind[:e, :e] = np.array({1: (.46, .46, .48), 2: (.05, .07, .08), 3: (.50, .48, .50), 4: (.14, .10, .22), 5: (.40, .44, .42), 6: (.50, .54, .60)}[C['mapa']]); sol[:e, :e] = .15 if C['fuerza'] > 1 else 0
     a = np.dstack([np.sqrt(np.clip(ind / 4, 0, 1)), np.sqrt(np.clip(sol, 0, 1))]); (np.clip(a * 255 + .5, 0, 255).astype(np.uint8)).tofile(OUT + 'luz.rgba'); print('luz', ind.mean((0, 1)), sol.mean())
 if 'tex' in que:
     T = S + 'tex/'; capas = [('castle_wall_slates', .5), ('rock_face_03', .35), ('rock_tile_floor_02', .28), ('blue_metal_plate', .3), ('concrete_wall_008', .5), ('clay_roof_tiles_02', .5), ('weathered_brown_planks', .6), ('rock_wall_08', .4), ('metal_plate', .3), ('box_profile_metal_sheet', .15), ('asphalt_02', .4), ('painted_plaster_wall', .4), ('long_white_tiles', .5), ('forest_ground_04', .8), ('leafy_grass', 1.05)]
