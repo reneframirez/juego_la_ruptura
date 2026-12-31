@@ -1,45 +1,32 @@
 shader_type spatial;
-render_mode cull_disabled;
+// Equipo de los personajes (0.9). UV proyeccion en metros; UV2.x material (capa de pulido.res, 15 = luz); UV2.y zona con color de equipo; COLOR.a sombra
 uniform vec4 accent: source_color;
-uniform bool uniforme=false;
-uniform int trama=0;
-uniform sampler2D worn:source_color,repeat_enable,filter_linear_mipmap;
-varying vec3 p;
-void vertex(){p=VERTEX;}
+uniform bool uniforme = false;
+uniform int trama = 0;
+uniform sampler2DArray pulido: filter_linear_mipmap, repeat_enable;
+varying flat int capa;
+varying float zona;
+varying float alto;
+void vertex(){ capa = int(UV2.x + .5); zona = UV2.y; alto = VERTEX.y; }
 void fragment(){
- vec3 cc=COLOR.rgb;
- vec2 uv=(p.xy+p.zz*vec2(.56,.24))*3.;
- float lod=clamp(log2(max(.01,length(fwidth(uv))*500.)),0.,5.);
- bool hide=cc.r>cc.g*1.25;
- bool metal=cc.r>.46||abs(cc.g-cc.b)<.02;
- vec2 cell=metal?vec2(0.):(hide?vec2(1.,1.):vec2(0.,1.));
- vec3 tex=textureLod(worn,(cell+.02+fract(uv)*.96)*.5,lod).rgb;
- float wear=clamp(dot(tex,vec3(1.5,2.,.7)),.0,.7);
- bool mark=cc.g>.85 && cc.r<.1;
- vec3 dye=mark ? accent.rgb:cc;
- if(uniforme && !mark){
-  float band=smoothstep(.93,1.06,p.y);
-  float stitch=1.-smoothstep(.015,.026,abs(p.y-1.33));
-  dye=mix(cc,accent.rgb*(.15+.84*dot(cc,vec3(.27,.58,.15))),.32+band*.53);
-  dye+=accent.rgb*stitch*.23;
- }
- ALBEDO=dye*(.69+wear)+tex*.12;
- if(trama>0 && !mark){
-  vec2 uv2=p.xy*vec2(21.,34.)+p.zz*15.;
-  float cord=fract(uv2.y+uv2.x*(trama==1?.35:-.4));
-  float rough=2.*abs(fract(uv2.x*.48)-.5);
-  float path=trama==2?rough:(trama==3?abs(rough-cord):cord);
-  float visible=1.-smoothstep(.15,.55,length(fwidth(uv2)));
-  ALBEDO*=1.-visible*(1.-smoothstep(.035,.12,path))*.26;
-  ALBEDO+=accent.rgb*.037*visible*step(.6,rough);
- }
- METALLIC=metal?.58:.04;
- ROUGHNESS=metal?.5-.22*wear:.81;
- EMISSION=mark?accent.rgb*.68:(uniforme?accent.rgb*(.088+.77*pow(1.-clamp(abs(dot(NORMAL,VIEW)),0.,1.),3.)):vec3(0.));
- if(uniforme){
-  float insignia=1.-smoothstep(.027,.042,abs(p.y-1.345));
-  float hombrera=smoothstep(.16,.225,abs(p.x))*(1.-smoothstep(.08,.122,abs(p.y-1.436)));
-  EMISSION+=accent.rgb*(.12+.34*max(insignia,hombrera));
- }
- if(!FRONT_FACING) NORMAL=-NORMAL;
+	vec4 r = texture(pulido, vec3(UV * (capa == 4 ? 7. : 3.), float(min(capa, 5))));
+	vec3 n = NORMAL;
+	vec3 t = normalize(cross(n, abs(n.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.)));
+	vec2 d = (r.xy * 2. - 1.) * (capa == 4 ? .55 : .35);
+	NORMAL = normalize(n + t * d.x + cross(n, t) * d.y);
+	float o = COLOR.a;
+	vec3 a = COLOR.rgb;
+	a *= a;                                             // color guardado en sRGB
+	vec3 eq = accent.rgb * accent.rgb * .62 + .02;
+	if(uniforme) a = mix(a, a * (.55 + accent.rgb * .9), .5);
+	float gasto = smoothstep(.58, .9, r.a);
+	a = mix(a, eq * (1. - .45 * gasto), zona * .82);
+	a *= .62 + .75 * r.a;
+	ALBEDO = a * mix(.3, 1., o);
+	AO = o; AO_LIGHT_AFFECT = .5;
+	METALLIC = capa == 0 ? .6 : 0.;
+	ROUGHNESS = clamp(r.z, capa == 4 ? .8 : .42, .96);
+	SPECULAR = capa == 4 ? .2 : .42;
+	float borde = pow(1. - clamp(dot(n, VIEW), 0., 1.), 3.);
+	EMISSION = capa == 15 ? accent.rgb * 1.15 : a * .10 * o + (uniforme ? accent.rgb * borde * .16 : vec3(0.)) + eq * zona * .10;
 }

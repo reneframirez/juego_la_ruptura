@@ -47,6 +47,9 @@ func start(game, arg):
 	if arg == "qa07-super-host" or arg == "qa07-super-cliente":
 		await lan_super(arg == "qa07-super-host")
 		return
+	if arg.begins_with("qa07-gente"):
+		await gente(int(arg.right(1)))
+		return
 	if arg.begins_with("qa07-mapa"):
 		await mapa08(int(arg.substr(9, 1)), int(arg.substr(10, 1)))
 		return
@@ -673,6 +676,29 @@ func efectos():
 	g.quality.active = 1
 	cerrar("efectos")
 
+func gente(m):
+	# qa07-gente<mapa>: los rivales y companeros parados delante de la camara, de cerca
+	await sala(2, m, 5, 1)
+	g.quality.active = 1
+	g.quality.apply()
+	var w = g.maps25.map
+	var o = g.maps25.safe_point(Vector3(-float(w.spawn) * 0.5, 0.1, 3))
+	var otros = g.peers.values().filter(func(x): return x != p)
+	for k in 2:
+		for t in 40:
+			p.protect = 9999.0
+			p.body.position = o + Vector3.UP * 0.1; p.body.velocity = Vector3.ZERO
+			g.yaw = -PI * 0.5; g.pitch = -0.06
+			p.yaw = g.yaw; p.pitch = g.pitch
+			for i in otros.size():
+				var x = otros[i]
+				x.protect = 9999.0; x.hp = 100.0
+				x.weapon = [1, 2, 4, 5, 10][i % 5]
+				x.body.position = o + Vector3(2.6 + 0.5 * absf(i - 2.0) + k * 5.0, 0.1, (i - 2.0) * 1.05); x.body.velocity = Vector3.ZERO
+				x.yaw = PI * 0.5 + [0.5, -0.3, 0.1, 0.9, -0.8][i % 5]
+			await get_tree().physics_frame
+		await foto("gente%d" % k)
+	cerrar("gente")
 func mapa08(m, n):
 	# qa07-mapa<mapa><calidad>: seis vistas repartidas, con tiempo por cuadro
 	await sala(2, m, 1, 1)

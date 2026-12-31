@@ -134,6 +134,18 @@ func crown_for(n):
 			if n == 2: tube(iron, end, end + Vector3(side * 0.22, 0.115, 0), 0.106, 0.001, "e4caa2")
 		weld(iron, "maza22" + str(n))
 	weld(crown, "corona" + str(n))
+# 0.9: mallas con pliegues, sombra y clase de material (herramientas/ocaso08/gente.py) y texturas compartidas con las armas
+static var vestidos = {}
+static var pertrecho
+static var armas_mundo = {}
+static func telas():
+	if vestidos.is_empty():
+		vestidos = load("res://ocaso08/gente.res").get_meta("mallas")
+		preload("res://Arma.gd").modelo("nucleo")
+		pertrecho = ShaderMaterial.new()
+		pertrecho.shader = preload("res://Pertrecho.gdshader")
+		pertrecho.set_shader_parameter("pulido", preload("res://Arma.gd").acabado.get_shader_parameter("pulido"))
+	return pertrecho.get_shader_parameter("pulido")
 func dress(shared, k, f, tint, rescue = false):
 	tempo = randf_range(0.947, 1.05)
 	breath = randf_range(0, TAU)
@@ -156,13 +168,16 @@ func dress(shared, k, f, tint, rescue = false):
 			continue
 		var mat = ShaderMaterial.new()
 		mat.shader = preload("res://Vestuario.gdshader")
-		mat.set_shader_parameter("worn", preload("res://Taller09.png"))
+		mat.set_shader_parameter("pulido", telas())
+		model.mesh = vestidos[item]
 		mat.set_shader_parameter("accent", Color(tint))
 		model.material_override = mat
 	var skin = ShaderMaterial.new()
 	skin.shader = preload("res://Traje.gdshader")
 	skin.set_shader_parameter("skin", preload("res://Base_5.jpg"))
 	skin.set_shader_parameter("normal_skin", preload("res://Base_4.jpg"))
+	skin.set_shader_parameter("pulido", telas())
+	bones.get_node("SuperHero_Male").mesh = vestidos["SuperHero_Male"]
 	skin.set_shader_parameter("cloth", Color("192732" if tech else ("43302b" if orc else "2c312b")))
 	skin.set_shader_parameter("face", Color(1.05, 2.1, 1.0) if orc else Color(1.7, 1.42, 1.17))
 	bones.get_node("SuperHero_Male").material_override = skin
@@ -486,6 +501,9 @@ func weld(root, key):
 			paint.metallic = 0.38
 			paint.roughness = 0.47
 			if light: paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			else:
+				telas()
+				paint = pertrecho
 			builder.set_material(paint)
 			builder.index()
 			builder.commit(batch)
@@ -578,8 +596,10 @@ func arm292(w, config):
 		carried292.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		carried292.rotation.y = PI
 		carried292.position = Vector3(0, 0.068, 0)
-	var maker = preload("res://Forja292.gd").new()
-	carried292.mesh = maker.get_mesh(w, 6, config, true)
+	if armas_mundo.is_empty(): armas_mundo = load("res://ocaso08/armas_mundo.res").get_meta("mallas")
+	telas()
+	carried292.mesh = armas_mundo[w * 3 + config % 3]
+	carried292.material_override = preload("res://Arma.gd").acabado if w == 1 else preload("res://Arma.gd").acabado2
 	carried292.scale = Vector3.ONE * 0.79
 	if grip_goal: grip_goal.position = Vector3(0, 0.024, 0.316 if w not in [0, 8] else 0.069)
 func wound292(zone):

@@ -3,3 +3,4 @@
 *.pck
 *.exe
 *.tmp
+__pycache__/
