@@ -43,7 +43,7 @@ func setup(owner_game):
 	fps.visible = cfg.get_value("video", "contador", false)
 	root_panel = u.panel(self, Vector2.ZERO, Vector2(1280, 720), Color("030e16f9"))
 	root_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	u.label(root_panel, "L A   R U P T U R A      /      0 . 7 . 1", 234, 45, 800, 32, 15, u.AMBER, true)
+	u.label(root_panel, "L A   R U P T U R A      /      0 . 9", 234, 45, 800, 32, 15, u.AMBER, true)
 	u.label(root_panel, "Rendimiento y controles", 232, 77, 810, 61, 38, u.PAPER, true)
 	var options = [
 		["Calidad 3D", LEVEL, preferred],

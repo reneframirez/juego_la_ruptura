@@ -158,7 +158,7 @@ func setup(game):
 	button(base, "Armas y práctica", 1036, 670, 188, 36, g.train, false, 14)
 	relocate(u.status, base, 501, 670, 517, 38)
 	u.status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	u.status.text = "En red, usen la misma edición 0.7 en todos los equipos."
+	u.status.text = "En red, usen la misma edición 0.9 en todos los equipos."
 	resume = resume_button(false, 351)
 	resume_net = resume_button(true, 422)
 	make_lan()
@@ -230,7 +230,7 @@ func secondary_action():
 	if mode == 2: g.war.training()
 func open_lan():
 	if g.mode != "menu": return
-	u.status.text = "Todos deben usar 0.8."
+	u.status.text = "Todos deben usar 0.9."
 	lan.show()
 	u.address.grab_focus()
 	u.address.select_all()

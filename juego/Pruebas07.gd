@@ -53,6 +53,9 @@ func start(game, arg):
 	if arg.begins_with("qa07-gente"):
 		await gente(int(arg.right(1)))
 		return
+	if arg.begins_with("qa07-costo"):
+		await costo(int(arg.substr(10, 1)), int(arg.substr(11, 1)))
+		return
 	if arg.begins_with("qa07-mapa"):
 		await mapa08(int(arg.substr(9, 1)), int(arg.substr(10, 1)))
 		return
@@ -729,6 +732,31 @@ func gente(m):
 			await get_tree().physics_frame
 		await foto("gente%d" % k)
 	cerrar("gente")
+func costo(m, n):
+	# qa07-costo<mapa><calidad>: cuanto tarda el cuadro al quitar cada parte
+	await sala(2, m, 1, 1)
+	g.quality.active = n
+	g.quality.apply()
+	p = g.peers[1]
+	p.protect = 9999.0
+	p.body.position = g.maps25.safe_point(Vector3(-float(g.maps25.map.spawn) * 0.5, 0.1, 3)) + Vector3.UP * 0.1
+	g.yaw = -PI / 2; g.pitch = 0.0
+	await delay(0.6)
+	await medir("todo"); medir_uno("todo")
+	var obra = []; var otros = []
+	for q in g.arena.find_children("*", "GeometryInstance3D", true, false):
+		if not q.is_visible_in_tree(): continue
+		if q.name.begins_with("Obra"): obra.append(q)
+		else: otros.append(q)
+	g.gun.visible = false; await medir("arma"); g.gun.visible = true
+	for q in otros: q.visible = false
+	await medir("sueltos_%d" % otros.size()); medir_uno("sin sueltos")
+	for q in otros: q.visible = true
+	for q in obra: q.visible = false
+	await medir("obra_%d" % obra.size()); medir_uno("sin obra")
+	for q in obra: q.visible = true
+	g.ui.visible = false; await medir("interfaz"); g.ui.visible = true
+	cerrar("costo")
 func mapa08(m, n):
 	# qa07-mapa<mapa><calidad>: seis vistas repartidas, con tiempo por cuadro
 	await sala(2, m, 1, 1)
@@ -742,6 +770,7 @@ func mapa08(m, n):
 	var vistas = {"salida": [Vector3(-s, 0.1, 0), Vector3(-s * 0.4, 2.5, -3)], "sitio_a": [Vector3(11, 0.1, a + 9), Vector3(-1, 2.4, a)], "sitio_b": [Vector3(-11, 0.1, b - 9), Vector3(1, 2.4, b)],
 		"centro": [Vector3(-s * 0.5, 0.1, 3), Vector3(6, 3, -4)], "rival": [Vector3(s * 0.3, 0.1, 5), Vector3(s, 5, -4)], "alto": [Vector3(-6, 5.0, a * 0.5), Vector3(s * 0.5, 1.5, b * 0.8)]}
 	for k in vistas:
+		if mide() and not k in ["sitio_a", "centro", "alto"]: continue
 		var q = vistas[k]
 		var lugar = q[0] if k == "alto" else g.maps25.safe_point(q[0])
 		p.body.position = lugar + Vector3.UP * 0.1; p.body.velocity = Vector3.ZERO
@@ -750,6 +779,8 @@ func mapa08(m, n):
 		p.yaw = g.yaw; p.pitch = g.pitch
 		await delay(0.45 if k != "alto" else 0.05)
 		if k == "alto": g.set_physics_process(false); g.cam.position = lugar + Vector3.UP * 1.6; g.cam.rotation = Vector3(g.pitch, g.yaw, 0)
+		if mide():
+			await medir(k); g.set_physics_process(true); continue
 		await foto(k)
 		medir_uno(k)
 		await get_tree().process_frame

@@ -32,7 +32,8 @@ static func crear(a, b):
 	m.set_shader_parameter("cielo", textura("cielo.res"))
 	m.set_shader_parameter("manchas", load(DIR + "manchas.res"))
 	b.material = m
-	b.far_mat = m
+	b.far_mat = m.duplicate()
+	b.far_mat.shader = sombreado(true)
 	b.floor299 = m
 	b.ornamento04 = m
 	var mallas = load(DIR + "mallas.res").get_meta("mallas")
@@ -49,6 +50,7 @@ static func crear(a, b):
 		elif z >= 300 and z < 500: b.finos.append(p)
 		elif z < 300: b.cerca.append(p)
 		elif z < 1000: b.simples.append(p)
+		else: b.lejanos.append(p)
 	b.arena08 = a
 	atmosfera(a)
 	humo(a)
@@ -136,14 +138,28 @@ static func atmosfera(a):
 	a.sun.light_color = Color("ffd2a6")
 	a.sun.light_energy = 1.35
 	a.sun.basis = Basis.looking_at(-SOL)
+static var cortos = {}
+static func sombreado(corto):
+	var base = load(DIR + "Obra.gdshader")
+	if not corto: return base
+	if not cortos.has(0):
+		var s = Shader.new()
+		s.code = base.code.replace("render_mode", "#define SIMPLE\nrender_mode")
+		cortos[0] = s
+	return cortos[0]
 static func calidad(b, v):
-	b.material.set_shader_parameter("nivel", 0 if v == 0 else 1)
+	b.material.set_shader_parameter("nivel", v)
+	if b.far_mat and b.far_mat != b.material:
+		# Minimo usa la version corta del material en todo; Bajo, solo en lo lejano de los mapas sin charcos
+		b.material.shader = sombreado(v == 0)
+		var seco = float(b.material.get_shader_parameter("charcos") if b.material.get_shader_parameter("charcos") != null else 0.0) <= 0.0
+		for p in b.simples + b.lejanos: p.material_override = b.far_mat if v == 0 or (v == 1 and seco) else b.material
 	for n in ["Galeria", "Entradas", "GaleriaAlta", "SueloDePasos"] if not b.finos.is_empty() and b.arena08.maps25 and b.arena08.maps25.current > 0 else ["Galeria"]:
 		var vieja = b.arena08.get_node_or_null(n)
 		if vieja:  # lo mismo ya viene horneado
 			vieja.set_script(null)
 			vieja.hide()
-	var corte = [30.0, 42.0, 60.0, 95.0, 130.0][v]
-	for p in b.finos: p.visibility_range_end = [20.0, 30.0, 50.0, 80.0, 120.0][v]
+	var corte = [26.0, 38.0, 60.0, 95.0, 130.0][v]
+	for p in b.finos: p.visibility_range_end = [14.0, 26.0, 50.0, 80.0, 120.0][v]
 	for p in b.cerca: p.visibility_range_end = corte
 	for p in b.simples: p.visibility_range_begin = corte

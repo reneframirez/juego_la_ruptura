@@ -13,6 +13,7 @@ var floor299
 var far_mat
 var grid = []
 var finos = []
+var lejanos = []
 var arena08
 var nucleos = []
 var tonos = [Color.BLACK, Color.BLACK]

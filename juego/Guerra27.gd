@@ -90,7 +90,7 @@ func setup(game):
 	menu = u.panel(u.menu, Vector2.ZERO, Vector2(1280, 720), Color("06131c"))
 	menu.mouse_filter = Control.MOUSE_FILTER_STOP
 	menu.hide()
-	u.label(menu, "L A   R U P T U R A      /      0 . 7 . 1       +       B A T A L L A   L I B R E", 55, 23, 995, 30, 14, Color("75dbd4"), true)
+	u.label(menu, "L A   R U P T U R A      /      0 . 9       +       B A T A L L A   L I B R E", 55, 23, 995, 30, 14, Color("75dbd4"), true)
 	tag = u.label(menu, "INSTINTO DE GUERRA", 52, 50, 960, 64, 44, u.PAPER, true)
 	tag.add_theme_font_override("font", preload("res://OpenSans-CondBold.ttf"))
 	u.button(menu, "‹    Volver", 1069, 43, 154, menu.hide)

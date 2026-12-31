@@ -39,7 +39,7 @@ func setup(g):
 	for child in menu.get_children():
 		if child is Label:
 			if child.text.begins_with("Campo"): child.text = "Campaña    /    Diez capítulos"
-			if child.text.begins_with("ESTACIÓN") or child.text.contains("0.7"): child.text = "E C O S   D E   L A   R U P T U R A    /    0 . 7 . 1"
+			if child.text.begins_with("ESTACIÓN") or child.text.contains("0.7"): child.text = "E C O S   D E   L A   R U P T U R A    /    0 . 9"
 		if child is Button and child.text == "Volver a campaña":
 			child.text = "Armas y guerra"
 			for c in child.pressed.get_connections(): child.pressed.disconnect(c.callable)
@@ -65,7 +65,7 @@ func setup(g):
 	menu.add_child(ending)
 	buttons[0].text = "Jugar campaña individual"
 	buttons[1].text = "Campaña LAN    /    2 a 4"
-	status.text = "Usen la 0.7 en la misma red local."
+	status.text = "Usen la 0.9 en la misma red local."
 	status.position.y = 490
 	status.size.y = 54
 	for child in hud.get_children():

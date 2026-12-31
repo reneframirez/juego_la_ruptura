@@ -47,9 +47,14 @@ void fragment(){
 		alb *= .72 + .56 * g;
 		if(viveza < 1.) alb = mix(vec3(dot(alb, vec3(.4, .45, .15))), alb, viveza - .22 * smoothstep(.45, .7, g));
 		vec3 spec = vec3(0.);
-		if(nivel > 0){
+#ifndef SIMPLE
+		// en calidad Bajo el relieve solo se calcula de cerca; los charcos se ven a cualquier distancia
+		bool piso = n.y > .93;
+		bool moja = piso && ((capa == 2 || capa == 8) || (charcos > 0. && (capa == 4 || capa == 10) && wp.y < .12));
+		float det = nivel == 0 ? 0. : (nivel == 1 ? 1. - smoothstep(9., 17., distance(CAMERA_POSITION_WORLD, wp)) : 1.);
+		if(det > 0. || (nivel > 0 && moja)){
 			vec4 r = texture(relieve, vec3(uv, capa == 13 && hierba > .5 ? 14. : float(capa)));
-			vec2 d = (r.xy * 2. - 1.);
+			vec2 d = (r.xy * 2. - 1.) * det;
 			bool metal = capa == 3 || capa == 8 || capa == 9;
 			float agua = 0.;
 			if((capa == 2 || capa == 8) && n.y > .93){
@@ -67,7 +72,7 @@ void fragment(){
 			float a = max(dot(n, sol), .12);
 			s *= clamp(dot(m, sol) / a, 0., 2.2);
 			ind *= clamp(1. + dot(m - n, vec3(.25, .9, -.35)) * .9, .35, 1.7);
-			alb *= mix(1., .55 + .6 * r.a, .7);
+			alb *= mix(1., .55 + .6 * r.a, .7 * det);
 			float ru = mix(clamp(r.z, .22, 1.), .05, agua); if(metal) ru = mix(ru * .85, .05, agua);
 			vec3 R = reflect(-V, m); float nv = clamp(dot(m, V), 0., 1.);
 			float F = mix(metal ? .16 : .03, 1., pow(1. - nv, 5.) * (1. - ru * .8));
@@ -77,8 +82,12 @@ void fragment(){
 			spec = env * env * 1.6 * F * ocl * (1. - ru * .55);
 			vec3 H = normalize(V + sol); float e = exp2(10. * (1. - ru) + 1.);
 			spec += color_sol * s * pow(max(dot(m, H), 0.), e) * (e + 8.) * .04 * (metal ? .35 : .06 + .3 * agua);
-			if(metal) alb *= .85;
+			spec *= max(det, agua);
+			if(metal) alb *= mix(1., .85, det);
 		}
+#else
+		if(capa == 3 || capa == 8 || capa == 9) alb *= .85;
+#endif
 		vec3 c = (alb * (ind + color_sol * s) + spec) * exposicion;
 		// hombro suave: el sol no quema la piedra clara
 		float l = max(c.r, max(c.g, c.b));
