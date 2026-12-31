@@ -14,6 +14,11 @@ def limpia(ind, B):
             s = (slice(M + dy, M + dy + n), slice(M + dx, M + dx + n)); w = ((pb[s] == B) & pok[s]).astype(np.float32); g = w * math.exp(-r / 14.); den += g; num += pi[s] * g[..., None]
             if r <= 9: g = w * math.exp(-r / 4.) * np.exp(-((pl[s] - ly) / .55) ** 2); d2 += g; n2 += py[s] * g
     c = num / np.maximum(num.mean(2, keepdims=True), 1e-6); return np.where((ok & (den > 0))[..., None], c * (n2 / np.maximum(d2, 1e-6))[..., None], ind).astype(np.float32)
+def derecho(A):
+    """Da vuelta los carteles que se leen al reves: visto de frente, u debe crecer hacia la derecha"""
+    T = A.reshape(-1, 3, A.shape[1]); n = T[:, 0, 3:6]; d = np.cross(-n, [0, 1, 0]); e = T[:, 1:, :3] - T[:, :1, :3]; w = T[:, 1:, 6:8] - T[:, :1, 6:8]
+    x = np.einsum('ijk,ik->ij', e, d); y = e[:, :, 1]; q = x[:, 0] * y[:, 1] - x[:, 1] * y[:, 0]; du = (w[:, 0, 0] * y[:, 1] - w[:, 1, 0] * y[:, 0]) * np.sign(q)
+    mal = (np.abs(n[:, 1]) < .3) & (du < -1e-6); u = T[mal, :, 6]; T[mal, :, 6] = u.min(1, keepdims=True) + u.max(1, keepdims=True) - u; print('carteles al reves', mal.sum(), 'de', len(T)); return T.reshape(A.shape)
 if 'malla' in que:
     D = np.load(S + 'ocaso/obra2.npz'); v, f, n, uv, uv2, c, pz = (D[k] for k in ('v', 'f', 'n', 'uv', 'uv2', 'c', 'pieza')); P = v[f]; cen = P.mean(1)
     capa = np.round(c[f[:, 0], 3] * 15).astype(int)
@@ -26,7 +31,7 @@ if 'malla' in que:
     L = []; B = open(OUT + 'malla.bin', 'wb'); col = np.c_[np.sqrt(np.clip(c[:, :3], 0, 1)), c[:, 3]]
     for clave, cual, V in grupos:
       for z in np.unique(clave[cual]):
-        F = f[cual & (clave == z)].ravel(); A = np.c_[V, n, uv, uv2, col][F].astype(np.float32); r = A.copy(); r[:, :3] = r[:, :3].round(3); r[:, 3:6] = r[:, 3:6].round(2); r[:, 6:8] = r[:, 6:8].round(4); r[:, 8:10] = (r[:, 8:10] * 4096 * 4).round() / 16384; r[:, 10:] = r[:, 10:].round(3)
+        F = f[cual & (clave == z)].ravel(); A = np.c_[V, n, uv, uv2, col][F].astype(np.float32); A = derecho(A) if z >= 7000 else A; r = A.copy(); r[:, :3] = r[:, :3].round(3); r[:, 3:6] = r[:, 3:6].round(2); r[:, 6:8] = r[:, 6:8].round(4); r[:, 8:10] = (r[:, 8:10] * 4096 * 4).round() / 16384; r[:, 10:] = r[:, 10:].round(3)
         _, i0, inv = np.unique(np.ascontiguousarray(r).view(np.dtype((np.void, r.dtype.itemsize * r.shape[1]))).ravel(), return_index=True, return_inverse=True)
         orden = np.empty(len(i0), int); q = np.argsort(i0); orden[q] = np.arange(len(q)); A = A[i0[q]]; idx = orden[inv.ravel()].reshape(-1, 3)[:, ::-1].ravel().astype(np.int32)  # Godot: horario
         L.append(dict(z=int(z), v=len(A), i=len(idx), pos=B.tell())); [B.write(A[:, a:b].astype(np.float32).tobytes()) for a, b in ((0, 3), (3, 6), (6, 8), (8, 10), (10, 14))]; B.write(idx.tobytes())

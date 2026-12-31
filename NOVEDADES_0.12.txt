@@ -21,6 +21,7 @@ MAPA NUEVO: VALLE DE LOS TITANES
 ADEMÁS
 - El menú de mapas muestra los ocho con fotos nuevas.
 - El plano (M) ya no encima los nombres.
+- Los letreros de la Estación Fantasma ya no se leen al revés.
 
 QUÉ PROBAR
 1. Golpe y fuga en Valle de los Titanes con 5 bots. Mantén M para ver el plano.
