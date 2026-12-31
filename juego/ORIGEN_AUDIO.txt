@@ -1,0 +1,56 @@
+﻿LA RUPTURA   /   2.9.3   /   Mundo Vivo
+
+Los efectos exclusivos de la antigua cabina se retiraron en la edición 0.6.
+
+Kenney / CC0 • Impact Sounds, RPG Audio, Sci-Fi Sounds
+https://github.com/GeorgeQLe/assets-sfx-combat/tree/9662dc1bed3b06ae753045915f9accfac044c7ce
+Selección, conversión a mono y diseño sonoro de La Ruptura.
+clothBelt.ogg
+creak1.ogg
+doorOpen_000.ogg
+drawKnife2.ogg
+explosionCrunch_001.ogg
+footstep_concrete_000.ogg
+footstep_concrete_001.ogg
+footstep_concrete_002.ogg
+footstep_grass_000.ogg
+footstep_grass_001.ogg
+footstep_grass_002.ogg
+footstep_wood_000.ogg
+footstep_wood_001.ogg
+footstep_wood_002.ogg
+impactMetal_heavy_000.ogg
+impactMetal_heavy_001.ogg
+impactMetal_heavy_002.ogg
+impactPlank_medium_000.ogg
+impactPlank_medium_001.ogg
+impactPlank_medium_002.ogg
+impactPlate_heavy_000.ogg
+impactPlate_heavy_001.ogg
+impactPlate_heavy_002.ogg
+impactSoft_heavy_000.ogg
+impactSoft_heavy_001.ogg
+impactSoft_heavy_002.ogg
+impactWood_heavy_000.ogg
+impactWood_heavy_001.ogg
+impactWood_heavy_002.ogg
+knifeSlice.ogg
+lowFrequency_explosion_000.ogg
+lowFrequency_explosion_001.ogg
+metalClick.ogg
+metalLatch.ogg
+2.3 · Radio de Valle Gris
+eco/cinta0.wav, eco/cinta1.wav, eco/cinta2.wav. Textos originales con voz sintética en español generada fuera del juego. La interferencia, la ecualización y la reverberación se aplican en taller/radios23.py. Sin grabaciones de actores ni diálogos de otros juegos.
+
+2.7 · Instinto de Guerra
+Nueve sonidos generados por síntesis en taller/audio27.py con Python, NumPy y SciPy. En LaRuptura/eco se incluyen acierto27, casco27, toma27, carga27, latido27, nave27, campo27, muro27 y onda27 como WAV. No requieren bibliotecas de Python al jugar.
+
+
+Tierra de Nadie · 2.8
+Los efectos ambientales y de interacción de esta edición se sintetizan con taller/audio28.py a partir de tonos y ruido filtrado. El juego incluye los WAV en la carpeta eco. Los sonidos anteriores conservan los créditos indicados.
+
+Ecos de la Ruptura (2.9)
+Composición y síntesis por código en taller/partitura29.py. Cinco piezas instrumentales (memoria, ceniza, arca, puerto y regreso) de la edición original. En la 0.6 solo se conservan las piezas de fondo de este conjunto.
+
+Pulso 2.9.8
+Dos efectos originales creados con el generador de sonido de OpenAI para esta actualización. faro298.wav anuncia una oleada. sello298.wav distingue al MVP y confirma la sobrecarga. Ambos se distribuyen como PCM mono a 24 kHz.

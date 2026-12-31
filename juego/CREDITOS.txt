@@ -1,0 +1,199 @@
+﻿LA RUPTURA   /   0.6   /   Valparaíso
+
+El diseño parte de la propuesta Valparaiso_mapa.zip y la vista entregadas por Rene.
+El escenario del juego usa siete de sus texturas. La geometría del puerto,
+trolebús, casas, reloj, ascensor y cerros se construyó para La Ruptura.
+La distribución se adapta a los objetivos y las distancias de los cuatro modos.
+Referencia visual de los miradores y ascensores, Chile Travel
+https://chile.travel/itinerarios/ruta-de-los-ascensores-de-valparaiso-itinerario-de-2-dias/
+
+Créditos de ediciones anteriores
+
+LA RUPTURA   /   0.5   /   Impacto
+
+Cielos y siluetas, fachadas, letreros ficticios, pasarelas, pórticos y elementos de estación creados para el juego. Los materiales de edificios y suelo combinan texturas propias y recursos ya acreditados del proyecto. Panoramas y atlas producidos con Python, NumPy, SciPy y Pillow. Tipografía de letreros impresa en el atlas con DejaVu. No se distribuyen sus archivos de fuente. La arquitectura se procesa fuera de partida y se guarda en mallas de Godot. Las capturas se obtuvieron del juego. Se conserva el material sonoro de la 0.3.
+
+Referencias técnicas y visuales consultadas
+Godot · Optimización del rendimiento en 3D
+https://docs.godotengine.org/en/stable/tutorials/performance/optimizing_3d_performance.html
+Godot Demo Projects · Oclusión y niveles de detalle
+https://github.com/godotengine/godot-demo-projects/tree/master/3d/occlusion_culling_mesh_lod
+M+ · Conserving Neon Culture
+https://www.mplus.org.hk/en/exhibitions/conserving-neon-culture/
+
+LA RUPTURA   /   2.9.5   /   Atmósfera
+
+Relieve, panorama de montañas, atlas de desgaste, dos galerías, ruinas, campamento, fortificaciones, vegetación y esculturas creados para esta edición. Los nuevos materiales de Godot reutilizan texturas del proyecto acreditadas más abajo. El video se usó como referencia visual. Las capturas de la guía corresponden al juego en Godot.
+
+LA RUPTURA   /   2.9.4   /   Renacimiento
+
+Edición gráfica creada sobre el proyecto La Ruptura 2.9.3. Arquitectura, fondo urbano, estación, núcleo, tren, dron ambiental, silueta del pino, máscaras de contacto y materiales de huellas desarrollados para este proyecto. Se reutilizan las texturas, el motor de Windows y las bibliotecas acreditadas en el paquete anterior. Las capturas y la comparativa proceden de las escenas de Godot. La comparativa oculta el arma y los indicadores para mostrar el entorno.
+
+LA RUPTURA   /   2.9.3   /   Mundo Vivo
+
+Versión reconstruida sobre el proyecto 2.9.2 con los módulos parciales del traspaso de Mundo Vivo. Nuevas secuencias de la cabina 06, escenarios de radio, simulación de fauna, materiales del valle y serie exprés. Capturas obtenidas del paquete del juego en Godot. Se conservan los créditos de recursos previos. El programa de Windows y la extensión LimboAI proceden del paquete original 2.9.2 para Godot 4.8.
+
+LA RUPTURA   /   2.9.2   /   Guerra Total
+
+Los modelos de las once armas, accesorios, máscaras, protecciones y parapetos se generan en Godot para esta edición. Se conservan los esqueletos, animaciones base, materiales y sonidos acreditados en las versiones anteriores. Las nuevas capturas proceden de escenas preparadas con el paquete de juego.
+
+LA RUPTURA   /   2.9.1
+
+Portada interactiva, visor de uniformes, equipamiento, vegetación y materiales, compañeros y ajustes de combate desarrollados sobre el proyecto 2.9. Las capturas de la nueva interfaz proceden del juego. Las voces en español dependen de las instaladas en el equipo.
+
+LA RUPTURA   /   2.9   /   Ecos de la Ruptura
+
+Campaña, guion, música, focos, terminales, cabina, vagón, barco y escenografía creados para esta edición. Se reutilizan los mapas, los modelos, las animaciones y los recursos acreditados en las ediciones anteriores. Las imágenes de la guía son capturas de escenas preparadas en Godot.
+
+LA RUPTURA   /   2.8   /   Tierra de Nadie
+
+La edición 2.8 amplía Valle Cero con comarca, destinos, viviendas y recursos. Los modelos de vehículos, piezas de construcción, señales, fauna, montañas, objetos e iconos combinan geometría y materiales del proyecto. Los personajes reutilizan los recursos acreditados en las ediciones anteriores. La guía incluye capturas de escenas de prueba preparadas en Godot. El mundo inicial se genera con las opciones elegidas por el jugador.
+
+LA RUPTURA   /   2.7   /   Instinto de Guerra
+
+Esta edición incorpora modos, configuración, percepción y tácticas, un campo de tiro, accesorios y protecciones generados con geometría del motor, efectos de impacto, animación secundaria de brazos y piernas, vegetación por sectores y señales sonoras sintetizadas. Las capturas de la 2.7 se obtuvieron en Godot con escenas de prueba preparadas. Se conservan los recursos autorizados y avisos de las ediciones anteriores.
+
+La versión 2.6 añade Valle Cero, un escenario original generado con taller/valle26.py, sus materiales, el modo de supervivencia y capturas realizadas en el motor. Se reutilizan recursos y sonidos de las versiones anteriores.
+
+En la edición 2.5 se añadieron cinco mapas originales, sus planos, iluminación precalculada, geometría, vegetación, señalética y selector de escenarios. La arquitectura se genera con taller/frentes25.py y taller/sol25.cpp. Las imágenes de selección y de la guía son capturas del juego. Se reutilizan materiales y recursos de la edición anterior bajo las licencias indicadas a continuación.
+
+Motor Godot 4.8 estable, licencia MIT
+https://godotengine.org/license/
+La distribución jugable incluye la licencia y los avisos de componentes de terceros.
+
+Recursos de Poly Haven   /   CC0
+https://polyhaven.com/license
+Los modelos se optimizaron para el prototipo. Las texturas de superficie usan color y mapas de normales.
+
+Fern 02   /   Rob Tuytel, Rico Cilliers
+https://polyhaven.com/a/fern_02
+
+Kite Shield   /   Ulan Cabanilla
+https://polyhaven.com/a/kite_shield
+
+Tree Stump 01   /   Rob Tuytel
+https://polyhaven.com/a/tree_stump_01
+
+Wooden Barrels 01   /   James Ray Cock
+https://polyhaven.com/a/wooden_barrels_01
+
+Rock Moss Set 01   /   Kless Gyzen
+https://polyhaven.com/a/rock_moss_set_01
+
+Pine Bark   /   Dimitrios Savva
+https://polyhaven.com/a/pine_bark
+
+Forest Ground 04   /   Rob Tuytel, Rico Cilliers
+https://polyhaven.com/a/forest_ground_04
+
+Castle Brick 01   /   Rob Tuytel
+https://polyhaven.com/a/castle_brick_01
+
+Cobblestone Floor 03   /   Rob Tuytel
+https://polyhaven.com/a/cobblestone_floor_03
+
+Dead Tree Trunk, Pine Roots y Forest Leaves 02   /   Rob Tuytel
+https://polyhaven.com/a/dead_tree_trunk
+https://polyhaven.com/a/pine_roots
+https://polyhaven.com/a/forest_leaves_02
+
+Ground 024   /   ambientCG   /   CC0
+https://ambientcg.com/view?id=Ground024
+https://docs.ambientcg.com/license/
+
+Recursos de Quaternius   /   Ediciones Standard, CC0
+https://quaternius.com/packs/universalanimationlibrary.html
+https://quaternius.com/packs/universalanimationlibrary2.html
+https://quaternius.com/packs/universalbasecharacters.html
+https://quaternius.com/packs/stylizednaturemegakit.html
+https://creativecommons.org/publicdomain/zero/1.0/
+Se usaron 63 clips seleccionados de ambas bibliotecas UAL, tres poses animadas adaptadas del reposo, el personaje masculino Superhero y seis modelos naturales. El cuerpo lleva ropa y armaduras creadas para La Ruptura. La integración combina los datos de los esqueletos y adapta la postura a las armas.
+Para la compatibilidad entre UAL1 y UAL2 se usaron las copias de las ediciones Standard para Unreal-Godot y el modelo de Universal Base Characters disponibles en
+https://github.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender
+La vegetación procede del paquete Standard
+https://store.godotengine.org/asset/quaternius/stylized-nature-megakit/
+
+La portada, el atlas de materiales y el atlas de follaje de la versión anterior se generaron con IA para el proyecto. El video de referencia no forma parte de la descarga.
+
+Ampliación 0.7
+
+KayKit Dungeon Remastered y Space Base Bits  /  Kay Lousberg  /  CC0
+https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered
+https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits
+Se incorporaron estandarte, antorcha, escudo con espadas, cofre, torre, contenedores, luminarias y cargamento.
+
+Metal Plates 006  /  ambientCG  /  CC0
+https://ambientcg.com/view?id=MetalPlates006
+Color y normal OpenGL a 1K para el andén y el patio de Arca.
+
+Concilio.png y Cordillera.png se crearon con IA para la pantalla de elección y el paisaje lejano de los patios y la ciudadela. El núcleo, el efecto de luz del bosque, los cristales de las cápsulas y la iluminación se calculan en el motor.
+
+Ampliación 0.8
+
+LimboAI 1.9.0  /  Serhii Snitsaruk y colaboradores  /  MIT
+https://github.com/limbonaut/limboai/releases/tag/v1.9.0
+Godot 4.8 GDExtension. Licencia completa en LimboAI-LICENSE.txt o en addons/limboai/LICENSE.md del proyecto. Los árboles usan BTSelector, BTAction y Blackboard.
+
+UI SFX Set  /  Kenney Vleugels  /  CC0
+https://github.com/Calinou/kenney-ui-audio
+https://kenney.nl/
+click4.wav, switch5.wav y switch12.wav. Andenes.wav y Lamento.wav se sintetizaron para este prototipo.
+
+Materiales del andén  /  ambientCG  /  CC0
+https://ambientcg.com/view?id=Tiles074
+https://ambientcg.com/view?id=Concrete034
+https://ambientcg.com/view?id=MetalPlates004
+Se usaron mapas de color y normales OpenGL de 1K.
+
+La portada Umbral08.png es arte conceptual generado para el juego. El conjunto actualizado contiene 66 animaciones y poses. Los materiales, armas en primera persona, piezas de indumentaria, mapas, diálogos y ensamblaje de los personajes se adaptaron o crearon para La Ruptura. Los archivos editables no contienen recursos de Mixamo ni material extraído de otros juegos.
+
+
+Ampliación 0.9
+
+Kenney / Impact Sounds, RPG Audio y Sci-Fi Sounds / CC0
+Se incluyen los avisos de los tres paquetes y la procedencia de las 34 muestras seleccionadas en ORIGEN_AUDIO.txt.
+Se crearon seis disparos por capas y tres bucles musicales para La Ruptura. El audio se reproduce con el mezclador de Godot.
+
+Las láminas Taller09 y Senales09 se generaron con IA para el prototipo. Se adaptaron los materiales, la señalización, los accesorios de las armas, el vestuario y la ropa de rescate de la estación. La biblioteca de movimientos incorpora nueve clips más de Quaternius respecto de la edición 0.8.
+
+
+Edición 1.0  /  El último invierno
+
+Open Sans Bold y Condensed Bold, Google Corporation. Licencia Apache 2.0 y avisos en OpenSans-LICENSE.txt.
+Las ilustraciones de portada y desenlace (Umbral10.jpg, Destinos.jpg) se generaron con IA para esta edición de La Ruptura.
+Los modelos Vidente y Rescate, las variantes de indumentaria, las ópticas, los accesorios y el vestuario se diseñaron para el juego sobre la base compartida de Quaternius. La selección incluye ocho clips más de las bibliotecas UAL respecto de la 0.9.
+Luz.png es un mapa numérico precalculado a partir de las posiciones del arbolado, la luz y los refugios del escenario. Los programas de generación se incluyen en el respaldo editable.
+
+Edición 2.0  /  El último bastión
+
+El escenario del Bastión, la lógica del duelo, el cerco y las adaptaciones de la estación y del aserradero se desarrollaron para La Ruptura. Piedra.png es una lámina de texturas generada con IA para esta edición. Se añadieron ocho combinaciones direccionales de piernas y postura de fusil derivadas de los movimientos de Quaternius. El conjunto de animaciones y poses incluye 74 entradas.
+Las imágenes de la guía se capturaron dentro de Godot. La portada contiene ilustración conceptual. El nivel de detalle y la iluminación dependen del perfil de cada equipo.
+
+
+Edición 2.1  /  El puente del ocaso
+
+Ocaso.glb, la iluminación estática Sol21, las reglas de asalto A y B, el radar y los efectos de humo y cascada se desarrollaron para La Ruptura. Los materiales reutilizan las bibliotecas acreditadas más arriba. El vídeo de referencia sirvió para definir el paisaje, la paleta y el contraste de las fortalezas. El vídeo no forma parte del paquete.
+Las imágenes de la guía son capturas de Godot con cámara de prueba en el escenario 3D.
+
+
+Edición 2.2  /  Captura la bandera
+
+Los estandartes, la lógica de captura y de los bots, el director, las armas de los jefes, las salas laterales y las nuevas señales son desarrollos para La Ruptura. Las capturas de la guía se prepararon en el motor del juego. Algunas usan personajes colocados para la prueba y otras corresponden al modo táctico anterior que sigue disponible.
+
+Se mantienen los créditos y licencias de los componentes que figuran arriba. Se usaron las capacidades de Godot, ENet, Jolt, AStarGrid2D y el complemento LimboAI incluido. El juego se puede ejecutar sin conexión a GitHub.
+
+Edición 2.3  /  Instinto de combate
+Guiones y escenas de La Ruptura, mejoras de IA, entorno, perfiles, batallas y controles de equipo.
+Tres registros originales de Valle Gris con voces sintéticas procesadas. Síntesis sin conexión con eSpeak NG a través de espeakng-loader 0.2.4. Procesamiento y mezcla con NumPy y SciPy. El juego incluye los audios ya producidos. No distribuye el motor de síntesis.
+
+
+Edición 2.4  /  Fuego cruzado
+Nuevas estructuras modulares, pasarela y sistema de compuertas, accesorios de los personajes y variaciones de armas desarrollados para LA RUPTURA sobre los recursos de la edición anterior. No se añaden dependencias al ejecutable.
+Las mezclas w6 a w10 se derivan de los sonidos del juego y los efectos de Kenney ya acreditados. El sonido de paso de proyectil se generó por síntesis. El generador opcional se incluye en taller/sonidos24.py.
+
+
+2.9.6 · Línea de fuego
+La Ruptura. Diseño de las seis arenas, fachadas, señalética, perfiles de luz, materiales y mallas de fondo de esta edición. El procesamiento de las texturas parte de los recursos ya incluidos y acreditados arriba. Rótulos horneados con familias DejaVu Sans, Sans Mono y Serif. Los modelos y marcas de los mapas son de creación propia.
+Referencias técnicas del motor
+https://docs.godotengine.org/en/stable/tutorials/3d/visibility_ranges.html
+https://docs.godotengine.org/en/stable/tutorials/performance/optimizing_3d_performance.html

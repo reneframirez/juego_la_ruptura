@@ -1,0 +1,5 @@
+.godot/editor/
+.godot/shader_cache/
+*.pck
+*.exe
+*.tmp

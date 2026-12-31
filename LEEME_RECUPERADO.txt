@@ -1,0 +1,6 @@
+LA RUPTURA 0.6.1 - proyecto recuperado
+- Abrir con Godot 4.8 estable: importar project.godot y pulsar F5.
+- Los 94 .gd recompilan byte a byte igual que el juego publicado. Los comentarios no se pueden recuperar.
+- Los recursos funcionan desde .godot/imported: NO borrar esa carpeta.
+- Texturas (PNG), sonidos (WAV) y modelos (GLB) editables van en el paquete aparte "recursos".
+- Falta la carpeta "taller" (scripts de Python que generaban mapas y sonidos): no venia en el juego.
