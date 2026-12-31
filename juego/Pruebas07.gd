@@ -764,6 +764,9 @@ func mapa08(m, n):
 	g.quality.apply()
 	p = g.peers[1]
 	p.protect = 9999.0
+	if OS.get_cmdline_user_args().has("apagon"):
+		var b = g.arena.puente
+		for mt in [b.material, b.far_mat, b.floor299, b.ornamento04]: mt.set_shader_parameter("apagones299", Vector4(g.duel.SITES[0].z, g.duel.SITES[1].z, 1, 1))
 	var w = g.maps25.map
 	var s = float(w.spawn)
 	var a = float(w.z[0]); var b = float(w.z[1])
