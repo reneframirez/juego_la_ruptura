@@ -47,6 +47,9 @@ func start(game, arg):
 	if arg == "qa07-super-host" or arg == "qa07-super-cliente":
 		await lan_super(arg == "qa07-super-host")
 		return
+	if arg.begins_with("qa07-valpo"):
+		await valpo(int(arg.right(1)))
+		return
 	if arg.begins_with("qa07-valle"):
 		await valle(int(arg.right(1)))
 		return
@@ -545,3 +548,26 @@ func lan_super(anfitrion):
 		push_key(KEY_W, false)
 		await delay(0.5)
 	cerrar("super-lan")
+
+const VISTAS = [["plaza", -2.0, 12.0, 0.0, 0.02], ["oeste", -50.0, 6.0, -1.2, 0.03], ["este", 50.0, 10.0, 1.2, 0.03], ["muelle", 6.0, 20.0, 3.14, 0.0], ["mural", -14.0, -8.0, 0.35, 0.05], ["cerro", 0.0, -31.0, 3.14, -0.08], ["ascensor", 6.0, -26.0, 0.22, 0.2], ["aire", 0.0, 34.0, 0.0, -0.35], ["aire2", -46.0, 30.0, -0.9, -0.3], ["aire3", 0.0, -44.0, 3.14, -0.3]]
+func valpo(nivel):
+	# Valparaiso desde la calle y desde el aire, sin rivales
+	await sala(2, 6, 1, 1)
+	g.timer = 0.04
+	while not g.duel.is_live(): await get_tree().process_frame
+	g.quality.limit = 0
+	g.quality.active = nivel
+	g.quality.apply()
+	p = g.peers[1]
+	g.ui.visible = OS.get_cmdline_user_args().has("hud")
+	for f in VISTAS:
+		p.protect = 9999.0; p.hp = 100
+		var aire = f[0].begins_with("a")
+		p.body.position = Vector3(f[1], ([16.0, 14.0, 18.0][int(f[0].right(1)) - 1 if f[0].length() == 5 else 0] if f[0] != "ascensor" else 9.0), f[2]) if aire else g.arena.free_place(Vector3(f[1], 0, f[2]))
+		g.set_physics_process(not aire)
+		p.body.velocity = Vector3.ZERO
+		g.yaw = f[3]; g.pitch = f[4]; p.yaw = f[3]; p.pitch = f[4]
+		await delay(0.9)
+		print("FOTO carga ", f[0], "  dibujos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), "  triangulos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, " k  en ", p.body.position)
+		await foto(f[0] + str(nivel))
+	get_tree().quit()
