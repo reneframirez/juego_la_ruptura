@@ -6,3 +6,11 @@ Juego de guerra en primera persona. Godot 4.8, renderizador Compatibilidad.
 - `LEEME_RECUPERADO.txt` Qué se recuperó y qué falta.
 
 **No borrar `juego/.godot/imported`**: contiene las texturas, los modelos y los sonidos del juego.
+
+## Versión 0.7 (rama `version-0.7`)
+
+Primera entrega: movimiento, gancho y 60 FPS. Detalle en `NOVEDADES_0.7.txt`.
+
+- Pruebas: `godot --headless --fixed-fps 60 --path juego -- qa07-mov` y `qa07-gancho0` a `qa07-gancho6` (un mapa cada una).
+- LAN: dos copias con `qa07-lan-host` y `qa07-lan-cliente`.
+- Empaquetar: exportar con el preset `Windows` y combinar con el `.pck` de la 0.6.1 usando `herramientas/empaquetar.gd`. El exportador solo no basta, porque no están las imágenes originales, solo las importadas.

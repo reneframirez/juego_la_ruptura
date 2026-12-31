@@ -1,0 +1,20 @@
+﻿LA RUPTURA 0.7    /    PRIMERA ENTREGA: MOVIMIENTO
+
+QUÉ CAMBIA
+- 60 FPS por defecto. La 0.6.1 limitaba a 30 los equipos con gráfica Intel.
+- Deslizar y saltar: corre, pulsa Ctrl y luego Espacio. Conservas la velocidad.
+  Si caes con Ctrl pulsado, vuelves a deslizarte. Gasta energía, así que no es infinito.
+- Trepar en el aire: salta hacia un muro bajo y pulsa Espacio otra vez.
+- Gancho: apunta a un muro o borde y pulsa T (o un botón lateral del ratón).
+  Alcanza 22 m y se recarga en 6 s. Espacio te suelta con impulso.
+  No funciona llevando la bandera o el maletín, ni en campaña y supervivencia.
+- Interfaz: ya no se enciman las bajas, el aviso de daño y la barra de armas.
+
+QUÉ PROBAR
+1. F7 para ver los FPS. Juega Duelo por equipos en Valparaíso con bots.
+2. Corre, desliza, salta y sube a un techo con T.
+3. Si va lento: F8, Calidad 3D en Mínimo y Ajuste automático en Adaptativo.
+
+Los bots todavía no usan el gancho.
+Todos los equipos deben usar la 0.7. No se mezcla con la 0.6.1.
+Conserva tu carpeta de la 0.6.1.
