@@ -79,7 +79,7 @@ func objective(p, a, dest, holding, engaged, retreat):
 	var pos = p.body.position
 	var move = dest
 	var urgent = holding or engaged or retreat or d.orders[f] != -1 or g.squad.active(g.squad.marks[f])
-	if g.golpe.on and n > 1 and not urgent:
+	if g.golpe.on and d.armed < 0 and n > 1 and not urgent:
 		var case = g.golpe
 		if case.owner < 0 and i > 0 and dest.y >= -.5:
 
@@ -91,7 +91,7 @@ func objective(p, a, dest, holding, engaged, retreat):
 
 			var gate = d.SITES[(i - 1) % 2]
 			move = gate.move_toward(case.ping, minf(7.0, gate.distance_to(case.ping) * 0.37)) + Vector3(side * 2.7, 0, 0)
-	elif g.sala.kind == 1 and not urgent and n >= 2:
+	elif g.sala.kind in [0, 1] and not urgent and n >= 2:
 		if d.armed >= 0:
 			var site = d.SITES[d.armed]
 			if f == d.attack:

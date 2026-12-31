@@ -344,6 +344,7 @@ func win(winner, why):
 	msg = g.TEAM[winner] + "   ·   " + why
 	phase = FINAL if g.points[winner] >= g.war.rounds() else CORTE
 	if g.rival.on: g.rival.finish(winner)
+	if g.golpe.on: g.golpe.cierre()
 	g.timer = 4.0
 	finish_clock = 5.0
 	smoke = []
@@ -401,7 +402,7 @@ func tick(dt):
 				if g.carrera.on: g.carrera.dar(p)
 		return
 	if not g.war.boxes.is_empty() and g.tick % 4 == 0: g.war.supplies()
-	if g.golpe.on:
+	if g.golpe.on and phase == VIVA:
 		g.golpe.step(dt)
 		return
 	if g.war.rule >= 4:
@@ -451,11 +452,12 @@ func tick(dt):
 	if runner >= 0:
 		var seconds = 2.6 if phase == VIVA else 3.5
 		if g.rival.on: seconds = 3.0 if phase == VIVA else (3.5 if g.rival.kit[runner] else 5.0)
+		if g.golpe.on: seconds = g.golpe.DESACTIVA
 		action += dt / seconds
 		if action >= 0.999999:
 			if g.rival.on: g.rival.objective(runner)
 			if phase == CARGA:
-				win(1 - attack, "Bomba desactivada")
+				win(1 - attack, "Maletín desactivado" if g.golpe.on else "Bomba desactivada")
 				return
 			armed = current
 			current = -1
@@ -552,10 +554,14 @@ func bot(id, p, dt):
 		dest = g.golpe.bot_goal(p, a)
 		holding = (carrier and site(p) >= 0) or (g.golpe.owner < 0 and g.golpe.reach(p))
 		if carrier and best > 6.0: target = null
+		if phase == CARGA:
+			# Con el maletin plantado: el rival corre a desactivarlo y el equipo que lo planto lo cuida
+			var corta = team != attack and (runner < 0 or runner == p.slot)
+			holding = corta and close_enough(p) and (not target or runner == p.slot or g.timer < g.golpe.DESACTIVA + 4.0)
 	if g.sala.active:
 		g.pulsa.bot_support(id, p, retreat, target != null)
 		dest = g.sala.squad.objective(p, a, dest, holding, target != null, retreat)
-		if g.sala.kind == 1 and phase == CARGA and g.team[p.slot] != attack and g.sala.squad.rank(p) == 0 and g.timer < 7.8:
+		if g.sala.kind in [0, 1] and phase == CARGA and g.team[p.slot] != attack and g.sala.squad.rank(p) == 0 and g.timer < (12.0 if g.golpe.on else 7.8):
 			if close_enough(p): holding = true
 			else: target = null; dest = SITES[armed]
 	if holding: p.hold = 0.25
@@ -700,7 +706,7 @@ func hud(p):
 		if u.tab.visible and not g.sala.active: rows.append("%s   ·   %s%s     %d bajas    /    %d caídas" % [g.TEAM[t], g.NAMES[o.slot], " IA" if id < 0 else "", o.kills, downs[o.slot]])
 	observando06 = mate.slot if mate else -1
 	if p.dead > 0 and mate:
-		g.cam.position = mate.body.position + Vector3.UP * (0.99 if mate.low else 1.55) + g.shoulder(mate)
+		g.cam.position = mate.body.position + g.suave.desfase(mate) + Vector3.UP * (0.99 if mate.low else 1.55) + g.shoulder(mate)
 		g.cam.rotation = Vector3(mate.pitch, mate.yaw, 0.0)
 		mate.model.hide()
 	fog21()
@@ -713,7 +719,7 @@ func hud(p):
 		g.play("carga27", -10)
 		last_gate = round_id
 	for i in 2:
-		if phase not in [1, 2] or u.plano.visible or (armed >= 0 and i != armed):
+		if phase not in [1, 2] or u.plano.visible or (armed >= 0 and (i != armed or g.golpe.on)):
 			badges[i][0].hide()
 			continue
 		var q = SITES[i] + Vector3.UP * 4.54
@@ -723,7 +729,10 @@ func hud(p):
 		badge.visible = phase in [1, 2] and not u.plano.visible and (armed < 0 or i == armed)
 		var x = clampf(640 + angle * 432, 65, 1215)
 		if radar.visible and x < 273: x = 273
-		badge.position = Vector2(x - 40, 87.0 + i * 28.0)
+		badge.position = Vector2(x - 40, 182.0 if g.golpe.on else 87.0 + i * 28.0)
+		if g.golpe.on and i == 1 and badges[0][0].visible:
+			var junto = badge.position.x - badges[0][0].position.x
+			if absf(junto) < 86.0: badge.position.x += (86.0 - absf(junto)) * (1.0 if junto >= 0.0 else -1.0)
 		badges[i][1].text = ("A" if i == 0 else "B") + "  " + str(roundi(SITES[i].distance_to(g.cam.position))) + " m"
 		badge.color = Color("982d16ed" if armed == i else ("0f6157ec" if orders[f] == i else "05101ee3"))
 	if last_order != orders[f]:
@@ -789,7 +798,7 @@ func hud(p):
 	bar.visible = heard
 	if heard:
 		bar.size.x = 302 * action
-		log_text.text = g.NAMES[runner] + "    /    " + ("ACTIVANDO" if phase == VIVA else "ESTABILIZANDO")
+		log_text.text = g.NAMES[runner] + "    /    " + ("ACTIVANDO" if phase == VIVA else "DESACTIVANDO")
 	elif is_live() and alive[f] == 1 and p.dead <= 0: log_text.text = "ÚLTIMO EN PIE"
 	u.aim.visible = p.dead <= 0 and not g.visor09.point and phase < CORTE
 	if runner != last_runner:
@@ -799,7 +808,7 @@ func hud(p):
 	if last_mode != phase:
 		if last_mode == CARGA and phase in [FINAL, CORTE] and msg.contains("Detonación"):
 			g.play("onda27", -6)
-			if armed >= 0: g.shake20(SITES[armed], g.serial)
+			if armed >= 0: g.shake20(SITES[armed], g.serial); g.efectos07.explosion(SITES[armed])
 		last_mode = phase
 		g.play("relay" if phase != CARGA else "alarm", -9)
 	if phase == CARGA:

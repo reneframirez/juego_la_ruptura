@@ -1,0 +1,34 @@
+﻿LA RUPTURA 0.10    /    DEFENSA DEL MALETÍN Y MENOS TIRONES
+
+GOLPE Y FUGA    /    EL MALETÍN
+- Plantarlo ya no gana la ronda. Mantén E 2 s en A o B y empieza una cuenta de
+  30 segundos: si explota, gana quien lo plantó.
+- El rival puede desactivarlo manteniendo E durante 4 s. Si lo logra, gana él.
+- Quien lo planta recupera su arma para defender. Los bots también defienden,
+  corren a desactivarlo y se cubren entre ellos.
+- La ronda dura 2 minutos antes de plantar (eran 90 s).
+- Aviso con la cuenta atrás, marca en el plano y explosión al final.
+
+SABOTAJE
+- 100 s para plantar (eran 75). Se mantienen los 35 s para defender la bomba.
+
+MÁS ESPACIO
+- Golpe y fuga y Sabotaje usaban solo el centro de cada mapa, con dos barreras
+  a los lados. Ahora usan el mapa completo y se sale desde los extremos. Valparaíso
+  casi no cambia, porque es el mapa más chico.
+
+MENOS TIRONES
+- El movimiento se suaviza entre cuadros: a menos de 60 FPS ya no avanza a saltos.
+- Si tu equipo no llega a 60, el juego ya no cae de golpe a 30. Puede aparecer un
+  leve corte horizontal en la imagen al girar rápido.
+- Las armas, el humo y las explosiones se preparan en la pantalla de carga, que por
+  eso puede tardar un poco más. Antes se trababan la primera vez que aparecían.
+- El ajuste automático de calidad ya no se traba al cambiar de nivel.
+
+QUÉ PROBAR
+1. Golpe y fuga en El puente del ocaso con 5 bots: ¿30 segundos es poco o mucho?
+2. F7 para ver los FPS. ¿Se siente más fluido que la 0.9?
+3. F8: deja Ajuste automático en Adaptativo. Es lo que quita la caída a 30.
+
+En red, todos deben usar la 0.10. Conserva la carpeta de la 0.9.
+Lo de las versiones anteriores está en NOVEDADES_0.9.txt.

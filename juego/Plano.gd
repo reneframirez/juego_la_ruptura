@@ -285,7 +285,7 @@ func bridge(g, me):
 	if g.war.rule >= 4: info = g.war.TITLES[g.war.rule] + "   /   " + g.maps25.NAMES[g.maps25.current]
 	if d.flag.rules: info = "Roba la bandera rival y vuelve a tu base"
 	if g.last24.active: info = "Controla " + d.NAMES[g.last24.site] + " durante 7 segundos.   E   /   Rescatar"
-	if g.golpe.on: info = "Extrae el maletín en A o B.   Q   /   Pasar o soltar"
+	if g.golpe.on: info = "Planta el maletín en A o B.   Q   /   Pasar o soltar" if d.armed < 0 else "MALETÍN PLANTADO EN   " + d.NAMES[d.armed].to_upper()
 	if g.sala.active and g.arena.via01:
 		var via = g.arena.via01
 		words("TRAZO VERDE     /     " + via.TITLES[via.i] + ("     ·     Pasarela elevada" if not via.i else "     ·     Acceso subterráneo por ambos extremos"), Vector2(192, 590), 15, Color("88ffce"))

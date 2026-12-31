@@ -9,9 +9,7 @@ const GIFT = 820
 const KIT = 821
 const VEST = 822
 const LOOT = 823
-const SPEED = [36, 36, 36, 36, 39, 36, 39]
 const SIDE = [0, 0, 0, 0, 1, 0, 0]
-const EDGE = [47, 48, 45, 49, 49, 47, 50]
 var g
 var d
 var on = false
@@ -85,32 +83,12 @@ func home(n):
 	var i = g.maps25.current
 	var side = 1 if g.team[n] == 1 else -1
 	var z = SIDE[i] + side * (-2 if g.team.find(g.team[n]) == n else 2)
-	return Vector3(side * SPEED[i], 0.08, z)
+	return Vector3(side * (g.maps25.map.spawn - 1.0), 0.08, z)  # todo el ancho del mapa, no los 72 m de antes
 func build():
 	hide()
 	switches = []; gates = 0; in_motion = false
 	if not on: return
 
-	var a = g.arena
-	var edge = EDGE[g.maps25.current]
-	var width = g.maps25.map.h
-	for s in [-1, 1]:
-		var x = s * edge
-		var c = "40dacf" if s < 0 else "f99755"
-		a.wall(Vector3(x, 10, 0), Vector3(0.25, 32, width * 2))
-		for y in [0.24, 1.1, 2.94, 5.65]:
-			var strip = a.block(a, Vector3(x, y, 0), Vector3(0.16, 0.075, width * 2), c)
-			strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for z in range(-int(width), int(width) + 1, 10):
-			var pole = a.block(a, Vector3(x, 2.81, z), Vector3(0.17, 5.72, 0.17), c)
-			pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if z % 20 == 0:
-				a.sign3("LÍMITE   /   02", Vector3(x - .21 * s, 2.21, z), -s * PI * 0.5, 0.006, c)
-				a.get_child(-1).visibility_range_end = 23.0
-	for x in [-edge, edge]:
-		for y in range(-int(width), int(width) + 1):
-			var cell = Vector2i(x, y)
-			if a.red.is_in_boundsv(cell): a.red.set_point_solid(cell, true)
 func partner(n):
 	var fallback = null
 	for p in g.peers.values():

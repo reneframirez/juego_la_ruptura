@@ -111,7 +111,7 @@ func finish(winner):
 		if won and value > high:
 			high = value
 			mvp = n
-			reason = "Extrajo el maletín" if g.golpe.on and objective else "Ganó el 1 contra 2" if lone else ("Desactivó la bomba" if objective and g.team[n] != g.duel.attack else ("Plantó la bomba" if objective else ("Doble baja" if k > 1 else ("Tiro a la cabeza" if head else ("Baja decisiva" if k else ("Asistencia" if assists else "Defensa"))))))
+			reason = "Plantó el maletín" if g.golpe.on and objective and g.team[n] == g.duel.attack else "Desactivó el maletín" if g.golpe.on and objective else "Ganó el 1 contra 2" if lone else ("Desactivó la bomba" if objective and g.team[n] != g.duel.attack else ("Plantó la bomba" if objective else ("Doble baja" if k > 1 else ("Tiro a la cabeza" if head else ("Baja decisiva" if k else ("Asistencia" if assists else "Defensa"))))))
 		xp[n] += 3 + int(won) * 4 + k * 3 + assists * 3 + objective * 6 + lone * 9
 
 	if high <= 0: mvp = -1; reason = "Sin bajas ni objetivos"

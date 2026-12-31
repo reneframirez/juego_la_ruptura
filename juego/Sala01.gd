@@ -312,7 +312,7 @@ func challenge(id):
 	challenges[id] = nonce
 	g.multiplayer.send_auth(id, nonce)
 func proof(data, role):
-	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256, ("LR09-E1|" + secret).to_utf8_buffer(), role.to_utf8_buffer() + data)
+	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256, ("LR10-E1|" + secret).to_utf8_buffer(), role.to_utf8_buffer() + data)
 func authenticate(id, data):
 	if g.mode == "host":
 		if data.size() != 56 or not challenges.has(id): return

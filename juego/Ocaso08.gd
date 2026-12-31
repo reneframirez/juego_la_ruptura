@@ -140,7 +140,9 @@ static func atmosfera(a):
 	a.sun.basis = Basis.looking_at(-SOL)
 static var cortos = {}
 static func sombreado(corto):
-	var base = load(DIR + "Obra.gdshader")
+	# Se guardan los dos: si uno queda sin uso se borra, y volver a el lo recompila en plena partida
+	if not cortos.has(1): cortos[1] = load(DIR + "Obra.gdshader")
+	var base = cortos[1]
 	if not corto: return base
 	if not cortos.has(0):
 		var s = Shader.new()

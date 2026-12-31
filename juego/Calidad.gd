@@ -43,7 +43,7 @@ func setup(owner_game):
 	fps.visible = cfg.get_value("video", "contador", false)
 	root_panel = u.panel(self, Vector2.ZERO, Vector2(1280, 720), Color("030e16f9"))
 	root_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	u.label(root_panel, "L A   R U P T U R A      /      0 . 9", 234, 45, 800, 32, 15, u.AMBER, true)
+	u.label(root_panel, "L A   R U P T U R A      /      0 . 1 0", 234, 45, 800, 32, 15, u.AMBER, true)
 	u.label(root_panel, "Rendimiento y controles", 232, 77, 810, 61, 38, u.PAPER, true)
 	var options = [
 		["Calidad 3D", LEVEL, preferred],
@@ -125,8 +125,17 @@ func toggle():
 	auto_next = false
 	apply()
 	g.tell("Perfil   /   " + LEVEL[active], 2)
+# Con la sincronizacion del monitor activa, no llegar a 60 significa caer de golpe a 30. Si el equipo no alcanza,
+# el modo adaptativo la suelta antes de bajar el detalle.
+var suelta10 = false
+func sincronia():
+	var hz = DisplayServer.screen_get_refresh_rate()
+	if hz <= 0.0: hz = 60.0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if suelta10 else DisplayServer.VSYNC_ENABLED)
+	# Dos limites a la vez (monitor y juego) se estorban: con el monitor mandando, el juego no limita
+	Engine.max_fps = 0 if not suelta10 and limit > 0 and absf(limit - hz) < 3.0 else limit
 func apply():
-	Engine.max_fps = limit
+	sincronia()
 	var vp = get_viewport()
 	if not vp: return
 	vp.mesh_lod_threshold = [4.5, 3.0, 1.65, 1.35, 1.0][active]
@@ -167,7 +176,10 @@ func _process(_dt):
 
 			var fast05 = g.sala.active and adaptive and limit != 30
 			var goal05 = (45.0 if limit == 45 else 60.0) if fast05 else 30.0
-			if rate < 28.4 or emergency or uneven or (fast05 and rate < goal05 * 0.82):
+			if not suelta10 and adaptive and rate < 57.0 and limit != 30 and limit != 45:
+				suelta10 = true
+				sincronia()
+			elif rate < 28.4 or emergency or uneven or (fast05 and rate < goal05 * 0.82):
 				recovery = 28.0
 				healthy = 0
 				if active > 0:

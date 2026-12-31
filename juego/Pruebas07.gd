@@ -38,6 +38,33 @@ func start(game, arg):
 	if arg == "qa07-carr-host" or arg == "qa07-carr-cliente":
 		await lan_carrera(arg == "qa07-carr-host")
 		return
+	if arg == "qa07-male-host" or arg == "qa07-male-cliente":
+		await lan_maletin(arg == "qa07-male-host")
+		return
+	if arg == "qa07-maletin":
+		await maletin()
+		return
+	if arg.begins_with("qa07-piezas"):
+		await piezas(int(arg.substr(11, 1)), int(arg.substr(12, 1)))
+		return
+	if arg.begins_with("qa07-trabas"):
+		await trabas(int(arg.right(1)))
+		return
+	if arg == "qa07-fotomale":
+		await fotomale()
+		return
+	if arg == "qa07-suave":
+		await suave()
+		return
+	if arg == "qa07-primera":
+		await primera()
+		return
+	if arg.begins_with("qa07-cpu"):
+		await cpu(int(arg.substr(8, 1)), int(arg.substr(9, 1)))
+		return
+	if arg.begins_with("qa07-rondas"):
+		await rondas(int(arg.substr(11, 1)), int(arg.substr(12, 1)))
+		return
 	if arg == "qa07-armas":
 		await armas()
 		return
@@ -936,3 +963,324 @@ func volcar(mapa):
 	var f = FileAccess.open("user://mapa.json", FileAccess.WRITE); f.store_string(JSON.stringify(lista)); f.close()
 	print("FOTO mallas ", lista.size())
 	get_tree().quit()
+
+func maletin():
+	# Plantar no gana: hay 30 s de defensa y el rival puede cortar
+	await sala(0, 6, 1)
+	var d = g.duel; var m = g.golpe
+	var o = null
+	for x in g.peers.values(): if x != p: o = x
+	g.war.skills = g.war.skills.map(func(_x): return 0)
+	var ronda = func():
+		if d.phase == d.CORTE: g.timer = 0.0
+		await esperar(func(): return d.phase == d.PREVIA, 6)
+		g.timer = 0.04
+		await esperar(func(): return d.phase == d.VIVA, 3)
+		p.protect = 9999.0; o.protect = 9999.0
+	var planta = func():
+		m.take(p)
+		p.body.position = g.arena.free_place(d.SITES[0]); p.body.velocity = Vector3.ZERO
+		o.body.position = g.arena.free_place(Vector3(g.maps25.map.w - 6.0, 0, g.maps25.map.h - 6.0))
+		for i in 200:
+			p.hold = 0.3
+			o.hold = 0.0
+			await get_tree().physics_frame
+			if d.phase != d.VIVA: break
+	p.protect = 9999.0; o.protect = 9999.0
+	var arma = d.main[p.slot]
+	await planta.call()
+	assert_ok(d.phase == d.CARGA and d.armed == 0 and g.points == [0.0, 0.0], "Plantar abre la defensa y nadie gana todavia")
+	assert_ok(absf(g.timer - 30.0) < 0.5 and m.owner == -1, "Quedan 30 s  %.1f" % g.timer)
+	assert_ok(d.attack == g.team[p.slot] and p.weapon == arma, "Quien planta recupera su arma y defiende")
+	var t0 = g.timer
+	while d.phase == d.CARGA and t0 - g.timer < 31.0:
+		o.body.position = g.arena.free_place(Vector3(g.maps25.map.w - 6.0, 0, g.maps25.map.h - 6.0))
+		await get_tree().physics_frame
+	assert_ok(d.phase >= d.CORTE and g.points[g.team[p.slot]] == 1.0 and d.msg.contains("Detonación"), "A los 30 s explota y gana quien lo planto  " + d.msg)
+	await ronda.call()
+	assert_ok(d.armed == -1 and m.pos.distance_to(m.start) < 0.1, "Ronda nueva con el maletin en el centro")
+	await planta.call()
+	assert_ok(d.phase == d.CARGA, "Plantado otra vez")
+	o.body.position = g.arena.free_place(d.SITES[0] + Vector3(1.4, 0, 0)); o.body.velocity = Vector3.ZERO
+	p.body.position = g.arena.free_place(Vector3(-g.maps25.map.w + 6.0, 0, -g.maps25.map.h + 6.0))
+	t0 = g.timer
+	await esperar(func(): return d.phase != d.CARGA, 12)
+	assert_ok(d.msg.contains("desactivado") and g.points[g.team[o.slot]] == 1.0, "El bot rival lo desactiva y gana  %.1f s  %s" % [t0 - g.timer if g.timer < t0 else 0.0, d.msg])
+	cerrar("maletin")
+func rondas(tipo, mapa):
+	# Partida completa entre bots: como terminan las rondas y cuanto duran
+	seed(900 + mapa + tipo * 10)
+	g.quality.limit = 0
+	await sala(tipo, mapa, 7, 2)
+	var d = g.duel
+	var ini = 0.0; var plantado = -1.0; var antes = d.phase; var lista = []
+	var ticks = 0
+	# El jugador humano no se mueve: se aparta junto a un bot rival para que queden 3 contra 3
+	var parejos = func():
+		p.dead = 99999.0
+		for o in g.peers.values():
+			if g.team[o.slot] != g.team[p.slot]: o.dead = 99999.0; break
+	parejos.call()
+	ini = g.stage_time
+	while d.phase != d.FINAL and ticks < 60 * 1100:
+		await get_tree().physics_frame
+		ticks += 1
+		if d.phase != antes:
+			if d.phase == d.VIVA: ini = g.stage_time; plantado = -1.0
+			if d.phase == d.VIVA: parejos.call()
+			if d.phase == d.CARGA: plantado = g.stage_time
+			if d.phase >= d.CORTE: lista.append([roundi(g.stage_time - ini), roundi(plantado - ini) if plantado >= 0.0 else -1, d.msg])
+			if d.phase == d.PREVIA: g.timer = 0.1
+			antes = d.phase
+	for l in lista: print("RESULTADO07 ronda ", l)
+	assert_ok(d.phase == d.FINAL, "La partida termina")
+	cerrar("rondas%d%d" % [tipo, mapa])
+func lan_maletin(anfitrion):
+	if anfitrion:
+		g.sala.map = 6; g.sala.kind = 0; g.sala.cap = 4; g.sala.bots = 0
+		g.sala.host("", false)
+		assert_ok(await esperar(func(): return g.roster.keys().any(func(k): return k > 1), 25), "Entra el invitado")
+		await delay(0.6)
+		g.sala.start()
+	else:
+		await delay(2.0)
+		g.sala.join("127.0.0.1", "")
+	assert_ok(await esperar(func(): return g.phase == 5 and not g.busy and not g.pending and g.peers.size() >= 2 and g.duel.enabled, 30), "Partida cargada")
+	if anfitrion: g.timer = 0.04
+	assert_ok(await esperar(func(): return g.duel.is_live(), 16), "Partida en vivo")
+	var d = g.duel
+	if anfitrion:
+		p = g.peers[1]
+		var inv = null
+		for k in g.peers: if k > 1: inv = g.peers[k]
+		p.protect = 9999.0; inv.protect = 9999.0
+		g.golpe.take(p)
+		p.body.position = g.arena.free_place(d.SITES[1])
+		for i in 200:
+			p.hold = 0.3
+			await get_tree().physics_frame
+			if d.phase != d.VIVA: break
+		assert_ok(d.phase == d.CARGA and d.armed == 1, "Plantado en B")
+		await delay(1.5)
+		inv.body.position = g.arena.free_place(d.SITES[1] + Vector3(1.4, 0, 0))
+		assert_ok(await esperar(func(): return d.phase != d.CARGA, 14), "Termina la defensa")
+		assert_ok(d.msg.contains("desactivado") and g.points[g.team[inv.slot]] == 1.0, "Lo desactiva el invitado  " + d.msg)
+		await delay(1.5)
+	else:
+		p = g.peers[g.local_id]
+		assert_ok(await esperar(func(): return d.phase == d.CARGA and d.armed == 1, 12), "El invitado ve el maletin plantado")
+		assert_ok(g.timer > 25.0 and g.timer <= 30.0, "Ve la cuenta  %.1f" % g.timer)
+		assert_ok(await esperar(func(): return p.body.position.distance_to(d.SITES[1]) < 4.0, 8), "Llega a B")
+		push_key(KEY_E, true)
+		assert_ok(await esperar(func(): return d.runner == p.slot and d.action > 0.3, 5), "Ve su avance al desactivar  %.2f" % d.action)
+		assert_ok(await esperar(func(): return d.phase >= d.CORTE, 8), "Ve el final  " + d.msg)
+		push_key(KEY_E, false)
+	cerrar("maletin-lan " + ("anfitrion" if anfitrion else "invitado"))
+
+class Fin extends Node:
+	# Ultimo nodo del cuadro: cierra la medida que abre la senal
+	var t0 = 0; var t1 = 0; var fis = []; var pro = []; var g
+	func _ready():
+		process_priority = 9999; process_physics_priority = 9999
+		get_tree().process_frame.connect(func(): t0 = Time.get_ticks_usec())
+		get_tree().physics_frame.connect(func(): t1 = Time.get_ticks_usec())
+	func _process(_d): pro.append([(Time.get_ticks_usec() - t0) * 0.001, g.stage_time])
+	func _physics_process(_d): fis.append([(Time.get_ticks_usec() - t1) * 0.001, g.stage_time])
+func cpu(tipo, mapa):
+	# Costo de la logica por cuadro, sin dibujar, y momentos en que se dispara
+	seed(40 + mapa)
+	g.quality.limit = 0
+	await sala(tipo, mapa, 7, 2)
+	Engine.max_fps = 60
+	var m = Fin.new(); m.g = g; get_tree().root.add_child(m)
+	var fin = Time.get_ticks_msec() + 32000
+	var cambios = []; var fase = -1; var muertos = 0
+	while Time.get_ticks_msec() < fin:
+		await get_tree().process_frame
+		Engine.max_fps = 60
+		p.protect = 9999.0
+		if g.duel.phase != fase: fase = g.duel.phase; cambios.append([fase, snappedf(g.stage_time, 0.01)])
+		if g.duel.phase in [g.duel.CORTE, g.duel.PREVIA]: g.timer = 0.0
+		if g.duel.phase == g.duel.FINAL: break
+	for par in [["fisica", m.fis], ["proceso", m.pro]]:
+		var l = par[1]
+		var v = l.map(func(x): return x[0]); v.sort()
+		print("RESULTADO07 cpu %d%d %s  n %d  media %.2f  p50 %.2f  p95 %.2f  p99 %.2f  max %.2f ms" % [tipo, mapa, par[0], v.size(), v.reduce(func(x, y): return x + y, 0.0) / v.size(), v[v.size() / 2], v[int(v.size() * 0.95)], v[int(v.size() * 0.99)], v[-1]])
+		l.sort_custom(func(x, y): return x[0] > y[0])
+		print("RESULTADO07    picos ", l.slice(0, 8).map(func(x): return "%.1f@%.2f" % x))
+	print("RESULTADO07    fases ", cambios)
+	cerrar("cpu")
+
+func llamadas():
+	if DisplayServer.get_name() == "headless": return [0, 0]
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	return [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)]
+func piezas(m, n):
+	# qa07-piezas<mapa><calidad>: llamadas de dibujo por grupo, con 8 jugadores a la vista
+	printerr("RESULTADO07 inicio ", Time.get_ticks_msec())
+	await sala(0, m, 7, 1)
+	printerr("RESULTADO07 vivo ", Time.get_ticks_msec())
+	g.quality.active = n
+	g.quality.apply()
+	p.protect = 9999.0
+	g.set_physics_process(false)
+	p.body.position = g.maps25.safe_point(Vector3(-float(g.maps25.map.spawn) * 0.5, 0.1, 3)) + Vector3.UP * 0.1
+	g.yaw = -PI / 2; g.pitch = 0.0; p.yaw = g.yaw
+	var i = 0
+	for o in g.peers.values():
+		if o == p: continue
+		o.body.position = p.body.position + Vector3(9.0 + i * 1.6, 0, (i % 3 - 1) * 2.4); i += 1
+	await delay(0.8)
+	printerr("RESULTADO07 listo ", Time.get_ticks_msec())
+	g.cam.position = p.body.position + Vector3.UP * 1.55; g.cam.rotation = Vector3(0, g.yaw, 0)
+	get_viewport().scaling_3d_scale = 0.2
+	var t = await llamadas()
+	printerr("RESULTADO07 piezas %d%d total %d llamadas  %d tri" % [m, n, t[0], t[1]])
+	var grupos = {}
+	for q in g.find_children("*", "GeometryInstance3D", true, false):
+		if not q.is_visible_in_tree(): continue
+		var k = "otros"
+		var x = q
+		while x and x != g:
+			if x == g.gun or x == g.cam: k = "arma"; break
+			if x.get_script() and x.get_script().resource_path.contains("Figura"): k = "personajes"; break
+			if x == g.arena: k = "mapa " + ("Obra" if q.name.begins_with("Obra") else (q.get_class() + ("" if q.name.begins_with("@") else " con nombre")))
+			x = x.get_parent()
+		if not grupos.has(k): grupos[k] = []
+		grupos[k].append(q)
+	var tipos = {}
+	for q in grupos.get("mapa MeshInstance3D", []):
+		var quien = q.get_parent()
+		while quien and quien != g.arena and not quien.get_script() and quien.get_parent() != g.arena: quien = quien.get_parent()
+		var mt = q.material_override if q.material_override else (q.mesh.surface_get_material(0) if q.mesh and q.mesh.get_surface_count() else null)
+		var k = "%s < %s | %s | %s" % [q.mesh.get_class() if q.mesh else "-", "arena" if quien == g.arena else (quien.get_script().resource_path.get_file() if quien.get_script() else quien.name.rstrip("0123456789").left(12)), mt.shader.resource_path.get_file() if mt is ShaderMaterial else str(mt).left(18), "fin %d" % q.visibility_range_end]
+		if not tipos.has(k): tipos[k] = [0, ""]
+		tipos[k][0] += 1
+		if tipos[k][0] < 4: tipos[k][1] += " %s" % (q.global_position.snappedf(0.1) if q.global_position.distance_to(g.cam.global_position) < 300.0 else "lejos")
+	var lt = tipos.keys(); lt.sort_custom(func(x, y): return tipos[x][0] > tipos[y][0])
+	for k in lt.slice(0, 22): printerr("RESULTADO07  tipo %4d  %s  %s" % [tipos[k][0], k, tipos[k][1]])
+	var filas = []
+	for k in grupos:
+		for q in grupos[k]: q.visible = false
+		var r = await llamadas()
+		for q in grupos[k]: q.visible = true
+		filas.append([t[0] - r[0], t[1] - r[1], k, grupos[k].size()])
+	g.ui.visible = false
+	var r = await llamadas()
+	filas.append([t[0] - r[0], t[1] - r[1], "interfaz", 1])
+	filas.sort_custom(func(x, y): return x[0] > y[0])
+	for f in filas.slice(0, 12): if f[0] > 1: printerr("RESULTADO07    %4d llamadas %6d tri  %s (%d)" % f)
+	cerrar("piezas")
+
+func suave():
+	# Regularidad de la camara corriendo en linea recta a distintos FPS (1.0 = paso perfecto)
+	g.quality.limit = 0
+	await sala(2, 0, 1, 0)
+	p.protect = 9999.0
+	caja(Vector3(0, ALTO - 0.5, 0), Vector3(500, 1, 30))
+	for fps in [60, 50, 45, 37]:
+		p.body.position = Vector3(-200, ALTO + 0.05, 0); p.body.velocity = Vector3.ZERO
+		g.yaw = -PI / 2; g.pitch = 0.0
+		push_key(KEY_W, true)
+		await delay(0.8)
+		var x0 = g.cam.position.x; var pasos_ = []; var t0 = Time.get_ticks_usec()
+		for i in fps * 3:
+			Engine.max_fps = fps
+			await get_tree().process_frame
+			var t = Time.get_ticks_usec()
+			pasos_.append((g.cam.position.x - x0) / maxf(0.001, get_process_delta_time()))
+			x0 = g.cam.position.x; t0 = t
+		push_key(KEY_W, false)
+		pasos_ = pasos_.slice(3)
+		var m = pasos_.reduce(func(a, b): return a + b, 0.0) / pasos_.size()
+		var malos = pasos_.filter(func(v): return absf(v / m - 1.0) > 0.35).size()
+		print("RESULTADO07 suave %d FPS  velocidad %.2f m/s  desvio %.0f %%  cuadros a saltos %.0f %%" % [fps, m, 100.0 * sqrt(pasos_.reduce(func(a, b): return a + (b / m - 1.0) ** 2, 0.0) / pasos_.size()), 100.0 * malos / pasos_.size()])
+	cerrar("suave")
+func primera():
+	# Cuanto cuesta en procesador la primera y la segunda vez de cada cosa
+	g.quality.limit = 0
+	await sala(0, 0, 3, 1)
+	p.protect = 9999.0
+	var o = null
+	for x in g.peers.values(): if x != p: o = x
+	var ms = func(f):
+		var t = Time.get_ticks_usec(); f.call(); return (Time.get_ticks_usec() - t) * 0.001
+	for w in 11:
+		var a = [ms.call(func(): g.outfit(w)), ms.call(func(): o.model.arm292(w, g.bench292.kit(o)))]
+		g.outfit(0); o.model.arm292(0, g.bench292.kit(o))
+		var b = [ms.call(func(): g.outfit(w)), ms.call(func(): o.model.arm292(w, g.bench292.kit(o)))]
+		print("RESULTADO07 primera arma %-14s mano %.1f / %.1f ms   rival %.1f / %.1f ms" % [g.TYPE[w], a[0], b[0], a[1], b[1]])
+	cerrar("primera")
+
+func trabas(m):
+	# Cuadro mas largo cuando algo aparece por primera vez, frente al cuadro normal
+	g.quality.limit = 0
+	await sala(0, m, 3, 1)
+	printerr("RESULTADO07 vivo ", Time.get_ticks_msec())
+	g.quality.active = 1; g.quality.apply(); g.quality.auto_next = false
+	get_viewport().scaling_3d_scale = 0.3
+	p.protect = 9999.0
+	g.set_physics_process(false)
+	p.body.position = g.maps25.safe_point(Vector3(-float(g.maps25.map.spawn) * 0.5, 0.1, 3)) + Vector3.UP * 0.1
+	g.yaw = -PI / 2; g.pitch = 0.0
+	var o = null
+	for x in g.peers.values(): if x != p: o = x
+	o.body.position = p.body.position + Vector3(7, 0, 0)
+	var peor = func(n):
+		var maxi_ = 0.0
+		for i in n:
+			var t = Time.get_ticks_usec()
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			maxi_ = maxf(maxi_, (Time.get_ticks_usec() - t) * 0.001)
+		return maxi_
+	var primero = await peor.call(3)
+	await peor.call(6)
+	var base = await peor.call(6)
+	var f = p.body.position + Vector3(4, 1.5, 0)
+	var filas = {"entrar": primero, "normal": base}
+	p.weapon = 2; filas["cambiar a escopeta"] = await peor.call(3)
+	g.efectos07.disparo(f, Vector3.RIGHT, 2, true, 1); filas["disparo"] = await peor.call(3)
+	g.efectos07.golpe(f, Vector3.UP, "flesh", 1, true); filas["impacto"] = await peor.call(3)
+	g.duel.smoke.append([f + Vector3(6, 0, 0), g.stage_time - 0.4, 0]); g.duel.phase = 1; filas["granada de humo"] = await peor.call(3)
+	g.quality.active = 0; g.quality.apply(); get_viewport().scaling_3d_scale = 0.3; filas["bajar a Minimo"] = await peor.call(3)
+	g.quality.active = 1; g.quality.apply(); get_viewport().scaling_3d_scale = 0.3; filas["volver a Bajo"] = await peor.call(3)
+	for v in 3:
+		for n in [0, 1]:
+			var t = Time.get_ticks_usec()
+			g.quality.active = n; g.quality.apply(); get_viewport().scaling_3d_scale = 0.3
+			var cpu_ = (Time.get_ticks_usec() - t) * 0.001
+			var t2 = [await peor.call(1), await peor.call(1), await peor.call(1)]
+			printerr("RESULTADO07 cambio a %d  cpu %.1f ms  cuadros %s" % [n, cpu_, t2])
+	for k in filas: printerr("RESULTADO07 traba %-20s %.0f ms" % [k, filas[k]])
+	await foto("trabas")
+	cerrar("trabas")
+
+func fotomale():
+	await sala(0, 0, 3, 1)
+	g.quality.active = 1; g.quality.apply()
+	var d = g.duel; var m = g.golpe
+	for o in g.peers.values(): o.protect = 9999.0
+	g.golpe.take(p)
+	p.body.position = g.arena.free_place(d.SITES[0] + Vector3(-1.5, 0, 2.0))
+	for i in 200:
+		p.hold = 0.3
+		await get_tree().physics_frame
+		if d.phase != d.VIVA: break
+	g.set_physics_process(false)
+	var mirar = func(q):
+		p.body.position = g.arena.free_place(q) - Vector3.UP * 0.98
+		var v = d.SITES[0] - p.body.position
+		g.yaw = atan2(-v.x, -v.z); g.pitch = -0.08
+	mirar.call(d.SITES[0] + Vector3(-7, 0, 3))
+	await delay(0.4); await foto("defiende")
+	d.attack = 1 - g.team[p.slot]; d.runner = p.slot; d.current = 0; d.action = 0.45; p.weapon = 1
+	mirar.call(d.SITES[0] + Vector3(-2, 0, 1.5))
+	await delay(0.3); await foto("desactiva")
+	mirar.call(d.SITES[0] + Vector3(-13, 0, 4))
+	d.runner = -1; d.win(d.attack, "Detonación")
+	for i in 3: await get_tree().process_frame
+	await foto("explota")
+	cerrar("fotomale")

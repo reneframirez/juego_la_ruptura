@@ -65,7 +65,7 @@ func setup(g):
 	menu.add_child(ending)
 	buttons[0].text = "Jugar campaña individual"
 	buttons[1].text = "Campaña LAN    /    2 a 4"
-	status.text = "Usen la 0.9 en la misma red local."
+	status.text = "Usen la 0.10 en la misma red local."
 	status.position.y = 490
 	status.size.y = 54
 	for child in hud.get_children():

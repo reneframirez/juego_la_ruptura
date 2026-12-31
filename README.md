@@ -21,3 +21,5 @@ La 0.9 lleva ese estilo al resto (`NOVEDADES_0.9.txt`). Primero `ocaso08/bajar.p
 - Capturas: `qa07-valle1` y `qa07-valpo1` (el número es la calidad, de 0 a 4). Con `mide` al final miden el tiempo por cuadro.
 - LAN: dos copias con `qa07-lan-host` y `qa07-lan-cliente`, o `qa07-carr-host` y `qa07-carr-cliente`.
 - Empaquetar: exportar con el preset `Windows` y combinar con el `.pck` de la 0.6.1 usando `herramientas/empaquetar.gd`. El exportador solo no basta, porque no están las imágenes originales, solo las importadas.
+
+La 0.10 (`NOVEDADES_0.10.txt`) agrega la defensa del maletín (`Golpe299.gd`, fase `CARGA` de `Asalto.gd`), el suavizado entre pasos de física (`Suave10.gd`), la preparación de materiales en la carga (`Calentar10.gd`) y la unión de piezas sueltas (`Juntar10.gd`). Pruebas: `qa07-maletin`, `qa07-male-host|cliente`, `qa07-rondas<modo><mapa>` (partidas de bots), `qa07-suave`, `qa07-cpu<modo><mapa>`, `qa07-piezas<mapa><calidad>` y `qa07-trabas<mapa>`.

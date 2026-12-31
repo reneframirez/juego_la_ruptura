@@ -1,8 +1,8 @@
 extends RefCounted
 
 const RULES = [
-	["Lleva el maletín a una salida.", "90 s   /   Gana 3 rondas"],
-	["Planta o desactiva la carga en A o B.", "75 s   /   Gana 3 rondas"],
+	["Planta el maletín en A o B y defiéndelo.", "30 s para explotar   /   Gana 3 rondas"],
+	["Planta o desactiva la carga en A o B.", "100 s   /   Gana 3 rondas"],
 	["Suma bajas con tu equipo. Reapareces en 4 s.", "20 bajas   /   3 min"],
 	["Roba la bandera y vuelve a tu base.", "3 capturas   /   6 min"],
 	["Individual. Cada baja te cambia el arma.", "11 armas   /   6 min"]]

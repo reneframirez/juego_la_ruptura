@@ -158,7 +158,7 @@ func shop_draw(p):
 	right.text = "Planta en A o B en 3 s.\nProtege la bomba durante 35 s." if attack else "Vigila A y B. Mantén E para\ndesactivar en 5 s o 3,5 s con kit."
 	if g.golpe.on:
 		kit.text = "Maletín    /    Solo pistola al llevarlo"
-		right.text = "E   Recoge el maletín. Extrae en A o B.\nQ   Pásalo cerca de un aliado o suéltalo."
+		right.text = "E   Recoge el maletín. Plántalo en A o B.\nQ   Pásalo cerca de un aliado o suéltalo."
 	for i in 10:
 		var line = rows[i]
 		var selected = w == i + 1
@@ -208,7 +208,7 @@ func draw(p):
 	if d.is_live():
 		u.hint.text = "Ctrl  Silencio    ·    Z / X  Asomarse\nQ  Recoger arma    ·    M  Plano"
 		stat.text = "   $%d     ·     Chaleco %d     ·     %s" % [r.money[n], r.armor[n], "Kit de corte" if r.kit[n] else r.EQUIP[d.main[n]]]
-		if d.phase == d.CARGA and g.team[n] != d.attack and g.timer <= (3.5 if r.kit[n] else 5.0) and d.runner < 0: u.notice.text = "No queda tiempo para desactivar"
+		if d.phase == d.CARGA and g.team[n] != d.attack and g.timer <= (g.golpe.DESACTIVA if g.golpe.on else 3.5 if r.kit[n] else 5.0) and d.runner < 0: u.notice.text = "No queda tiempo para desactivar"
 		if stat.visible and d.runner < 0 and not d.close_enough(p):
 			var j = r.nearby(p)
 			if j < 0 and r.barrier_index(p) >= 0: u.prompt.text = "P    /    Subir o bajar la persiana"

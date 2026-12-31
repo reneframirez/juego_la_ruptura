@@ -14,6 +14,7 @@ var liga = preload("res://Liga298.gd").new()
 var sector = preload("res://Sector299.gd").new()
 var balance = preload("res://Balance299.gd").new()
 var golpe = preload("res://Golpe299.gd").new()
+var suave = preload("res://Suave10.gd").new()
 var noche = preload("res://Noche298.gd").new()
 var guardianes = preload("res://Guardianes297.gd").new()
 var rival = preload("res://Rivalidad297.gd").new()
@@ -212,6 +213,7 @@ func _ready():
 	noche.setup(self)
 	central291.setup(self)
 	golpe.setup(self)
+	suave.setup(self)
 	balance.setup(self)
 	sector.setup(self)
 	golpe.trigger.visible = central291.mode == 2
@@ -725,6 +727,7 @@ func build_stage(next):
 	if with_world05 and DisplayServer.get_name() != "headless":
 
 		await RenderingServer.frame_post_draw
+		if revision == serial and mode != "menu": await preload("res://Calentar10.gd").hacer(self)
 	if not is_inside_tree() or revision != serial or mode == "menu": return
 	busy = false
 	if phase == 6:
@@ -2642,7 +2645,7 @@ func page_update():
 				if mode == "host": ui.confirm.text = "Iniciar serie" if roster.size() == 4 else "Esperando  ·  %d de 4" % roster.size()
 			if rival.on:
 				ui.quote.text = "Copa Rivalidad    /    Tres mapas de Sabotaje, tres parejas. El primero en ganar cinco rondas se lleva el mapa." if war.cup >= 0 else "Sabotaje    /    Rivalidad     ·     $950 iniciales    ·    75 s de acción    ·    Bomba de 35 s"
-			if golpe.on: ui.quote.text = "Golpe y fuga    /    Maletín central    ·    90 s    ·    Gana tres rondas" + ("    ·    Torneo de tres mapas" if golpe.circuit else "")
+			if golpe.on: ui.quote.text = "Golpe y fuga    /    Maletín central    ·    Planta y defiende 30 s    ·    Gana tres rondas" + ("    ·    Torneo de tres mapas" if golpe.circuit else "")
 			ui.mapname.text = maps25.NAMES[maps25.current]
 			for j in 4: lines[j] = ("Individual" if war.rule == 7 else TEAM[j % 2]) + "     /     " + NAMES[j] + ("   ·   Humano" if j in roster.values() else ("   ·   Libre" if war.cup >= 0 else "   ·   " + war.BOTS[war.skills[j]]))
 			ui.roster.text = "\n".join(lines)
@@ -2956,6 +2959,8 @@ func _process(dt):
 		if mode == "client":
 			o.body.position = o.dest if o.body.position.distance_to(o.dest) > 2 else o.body.position.lerp(o.dest, 1 - exp(-28 * dt))
 		o.model.rotation.y = PI / 2 if o.act == 5 else o.yaw
+		var corr10 = suave.desfase(o)
+		o.model.position = corr10
 		var visible01 = id != local_id and (phase != 4 or team[o.slot] == team[slot])
 		var distance01 = o.body.position.distance_squared_to(cam.position)
 		if visible01 and not frustum01.is_empty() and distance01 > 49.0:
@@ -3024,7 +3029,7 @@ func _process(dt):
 		if duel.enabled and o.tag.visible:
 			if not war.enemy(o.slot, slot): o.tag.pixel_size = clampf(cam.position.distance_to(o.body.position) * 0.00046, 0.0022, 0.008)
 			if rival.on and duel.phase >= duel.CORTE: o.tag.hide()
-		o.tag.position.y = (1.48 if o.low else 2.13) if o.dead <= 0 else 1.01
+		o.tag.position = corr10 + Vector3.UP * ((1.48 if o.low else 2.13) if o.dead <= 0 else 1.01)
 		if o.dead > 0: o.tag.text = NAMES[o.slot] + ("   +   Q" if not duel.enabled else "")
 		else: o.tag.text = NAMES[o.slot] + "  " + str(o.hp) if not war.enemy(o.slot, slot) else ("◆" if duel.enabled else TEAM[team[o.slot]])
 	for m in mobs.values():
@@ -3172,7 +3177,7 @@ func _process(dt):
 	drift = drift.lerp(Vector2.ZERO, 1.0 - exp(-10.0 * dt))
 	lean_cam = lerpf(lean_cam, p.lean, 1.0 - exp(-24 * dt))
 	tilt_cam = lerpf(tilt_cam, 0.075 if p.act == 1 else (0.052 if p.act == 2 else (-.05 if p.act == 6 else 0.0)), 1.0 - exp(-12 * dt))
-	cam.position = p.body.position + Vector3.UP * (eye - land_kick * (0.12 if visor09.reduced else 1.0)) + Vector3.RIGHT.rotated(Vector3.UP, yaw) * p.lean * 0.365
+	cam.position = p.body.position + suave.desfase(p) + Vector3.UP * (eye - land_kick * (0.12 if visor09.reduced else 1.0)) + Vector3.RIGHT.rotated(Vector3.UP, yaw) * p.lean * 0.365
 	cam.rotation = Vector3(clampf(pitch + rise, -1.43, 1.43), yaw + torque, (-lean_cam * 0.17 + tilt_cam) * (0.14 if visor09.reduced else 1.0))
 	cam.fov = lerpf(float(quality.fov) + (0.0 if visor09.reduced else speed_fx * 5.0), bench292.zoom(p.weapon, bench292.kit(p)), ads)
 	outfit(p.weapon)
@@ -3308,7 +3313,7 @@ func _process(dt):
 		ui.notice.text = "Sin vidas   /   Observa al aliado y dirige con B + Z, X o C"
 		for ally in peers.values():
 			if team[ally.slot] == team[slot] and ally != p:
-				cam.position = ally.body.position + Vector3.UP * 1.59
+				cam.position = ally.body.position + suave.desfase(ally) + Vector3.UP * 1.59
 				cam.rotation = Vector3(0, ally.yaw, 0)
 				ally.model.hide()
 	elif phase == 5 and p.dead > 0 and open_center and not duel.enabled and not respawning[slot]: ui.notice.text = "Necesitas reanimación con Q   /   %d s" % ceili(p.dead)

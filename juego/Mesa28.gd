@@ -54,7 +54,7 @@ func setup(owner):
 	var m = s.view.menu
 	overlay = box(m, 40, 28, 1200, 665, Color("07171eef"))
 	box(overlay, 0, 0, 1200, 4, MINT)
-	line(overlay, "L A   R U P T U R A     /     0 . 9      +      S U P E R V I V E N C I A", 29, 15, 830, 29, 14, MINT, true)
+	line(overlay, "L A   R U P T U R A     /     0 . 1 0      +      S U P E R V I V E N C I A", 29, 15, 830, 29, 14, MINT, true)
 	line(overlay, "TIERRA DE NADIE", 27, 46, 645, 56, 40, TEXT, true)
 	line(overlay, "1 km²    /    33 destinos    /    1 a 4 jugadores", 595, 62, 392, 33, 16, FADE)
 	button(overlay, "‹   Volver", 1014, 32, 153, 45, m.hide)

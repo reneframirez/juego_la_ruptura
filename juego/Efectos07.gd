@@ -46,6 +46,12 @@ func disparo(boca, dir, arma, propio, nivel):
 	poner(0, boca + dir * 0.05, dir * 0.6, g * (0.5 if propio else 1.35), 0.055, "fff0d0", 0.9)
 	if nivel > 0: poner(2, boca, dir * 0.4, g * (1.1 if propio else 2.2), 0.075, "ffb35c", 0.42)
 	if nivel > 0 or not propio: poner(1, boca + dir * 0.14, dir * randf_range(0.7, 1.3) + Vector3.UP * 0.35, g * (0.55 if propio else 1.1), randf_range(0.32, 0.5), "c9c4ba", 0.20 if propio else 0.4)
+func explosion(p):
+	poner(0, p + Vector3.UP * 1.4, Vector3.ZERO, 13.0, 0.16, "fff2d8", 1.0)
+	for k in 14:
+		var v = Vector3(randf_range(-1, 1), randf_range(0.25, 1.1), randf_range(-1, 1)).normalized()
+		poner(2, p + Vector3.UP + v * 0.8, v * randf_range(3.0, 7.0), randf_range(3.0, 6.0), randf_range(0.3, 0.55), "ff8b34", 0.9)
+		poner(1, p + Vector3.UP * 1.2 + v, v * randf_range(1.6, 4.2) + Vector3.UP * 1.4, randf_range(3.5, 7.0), randf_range(0.9, 1.25), "5a4d44", 0.8)
 func golpe(p, n, piel, nivel, cerca):
 	if n.length_squared() < 0.2: n = Vector3.UP
 	n = n.normalized()

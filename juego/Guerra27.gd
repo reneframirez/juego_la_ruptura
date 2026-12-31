@@ -90,7 +90,7 @@ func setup(game):
 	menu = u.panel(u.menu, Vector2.ZERO, Vector2(1280, 720), Color("06131c"))
 	menu.mouse_filter = Control.MOUSE_FILTER_STOP
 	menu.hide()
-	u.label(menu, "L A   R U P T U R A      /      0 . 9       +       B A T A L L A   L I B R E", 55, 23, 995, 30, 14, Color("75dbd4"), true)
+	u.label(menu, "L A   R U P T U R A      /      0 . 1 0       +       B A T A L L A   L I B R E", 55, 23, 995, 30, 14, Color("75dbd4"), true)
 	tag = u.label(menu, "INSTINTO DE GUERRA", 52, 50, 960, 64, 44, u.PAPER, true)
 	tag.add_theme_font_override("font", preload("res://OpenSans-CondBold.ttf"))
 	u.button(menu, "‹    Volver", 1069, 43, 154, menu.hide)
@@ -184,7 +184,7 @@ func select_mode(k):
 	guide.text = HELP[k]
 	if k == 0:
 		capture_button.text = "Rápida    /    Cambiar a Rivalidad" if g.liga.quick_menu else ("Rivalidad    /    Cambiar a clásico" if g.rival.preferred else "Clásico    /    Cambiar a rápida")
-		if g.rival.preferred: guide.text = ("Rápida    ·    Gana 3 de hasta 5 rondas." if g.liga.quick_menu else "Rivalidad    ·    Gana 5 rondas.") + "\n75 s para atacar. Planta en 3 s. La bomba dura 35 s. Desactiva en 5 s o 3,5 s con kit."
+		if g.rival.preferred: guide.text = ("Rápida    ·    Gana 3 de hasta 5 rondas." if g.liga.quick_menu else "Rivalidad    ·    Gana 5 rondas.") + "\n100 s para atacar. Planta en 3 s. La bomba dura 35 s. Desactiva en 5 s o 3,5 s con kit."
 	settings[2][0].disabled = k in [0, 3, 6]
 	settings[2][1].text = "Por rondas" if k in [0, 3, 6] else "Tiempo"
 	settings[2][0].visible = k not in [0, 3, 6]
@@ -316,7 +316,7 @@ func life():
 	if cup >= 0 and rule == TDM: return 2.5
 	return 5.0 if d.flag.rules == 1 or (d.flag.rules == 2 and d.downs.size() > 0) else (4.0 if rule in [TDM, ZONE, FFA] else 999.0)
 func rounds(): return 3 if d.story or (g.rival.on and g.liga.fast) else 5
-func limit_time(): return 90.0 if g.golpe.on else 60.0 if rule == RANGE else (120.0 if rule in [3, ELIM] else ((75.0 if g.rival.on else 96.0) if rule == 0 else float(duration)))
+func limit_time(): return g.golpe.RONDA if g.golpe.on else 60.0 if rule == RANGE else (120.0 if rule in [3, ELIM] else ((100.0 if g.rival.on else 110.0) if rule == 0 else float(duration)))
 func clear_visuals():
 	if notice27: notice27.hide()
 	last_collect = -1.0

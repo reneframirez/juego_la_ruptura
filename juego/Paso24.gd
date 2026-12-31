@@ -1,4 +1,5 @@
 extends RefCounted
+const Juntar = preload("res://Juntar10.gd")
 const GATE = Vector3(0, -3.6, 27.85)
 var g
 var glass = []
@@ -90,6 +91,8 @@ func build():
 	if not g.duel.enabled or g.phase != 5: return
 	ready = true
 	var a = g.arena
+	var postes = Node3D.new()
+	a.add_child(postes)
 	var mat = StandardMaterial3D.new()
 	mat.albedo_color = Color(0.52, 0.85, 0.88, 0.23)
 	mat.roughness = 0.15
@@ -97,6 +100,7 @@ func build():
 	if g.maps25.current:
 		for row in g.maps25.map.boards:
 			shield(Vector3(row[0], row[1], row[2]), row[3], mat)
+		for part in glass: Juntar.grupo(part[0])
 		memo = hp.duplicate()
 		return
 	gate = Node3D.new()
@@ -126,8 +130,8 @@ func build():
 			a.block(deck, Vector3.DOWN * 0.086, Vector3(3.18, 0.2, 3.24), "405263").material_override = a.mosaico(3)
 			for n in [-1, 1]:
 				a.block(deck, Vector3(n * 1.44, 0.026, 0), Vector3(0.083, 0.02, 3.21), "ffce65")
-				a.block(a, q + Vector3(0, 3.7, n * 1.78), Vector3(0.32, 7.4, 0.29), "455561")
-				a.block(a, q + Vector3(0, 3.66, n * 1.612), Vector3(0.08, 7.28, 0.027), "8fffee")
+				a.block(postes, q + Vector3(0, 3.7, n * 1.78), Vector3(0.32, 7.4, 0.29), "455561")
+				a.block(postes, q + Vector3(0, 3.66, n * 1.612), Vector3(0.08, 7.28, 0.027), "8fffee")
 			a.sign3("↑   P", q + Vector3(0, 1.04, 1.23), -s * PI / 2, 0.004, "ffce65")
 			a.get_child(-1).billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			a.get_child(-1).visibility_range_end = 15.0
@@ -143,6 +147,10 @@ func build():
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = 18.0
 		l.distance_fade_length = 7.0
+	for part in glass: Juntar.grupo(part[0])
+	for par in lift: Juntar.grupo(par[1])
+	Juntar.grupo(gate)
+	Juntar.grupo(postes)
 	memo = hp.duplicate()
 func sync():
 	for i in hp.size():

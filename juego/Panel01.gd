@@ -76,7 +76,7 @@ func make_career():
 		var info = c.text(b, "", 28, 125, 527, 34, 15, "c5dfe4", true)
 		stats01.append([rank01, bar, info])
 	c.text(career, "DOMINIO    /    Aspirante     •     Explorador     •     Veterano     •     Especialista     •     Leyenda", 57, 605, 1160, 38, 17, "93dbd5", true)
-	c.text(career, "MVP premia bajas y objetivos. Extraer, desactivar, capturar, defender y dar relevos cuentan para el equipo.", 57, 650, 1165, 31, 16, "b6d1d6")
+	c.text(career, "MVP premia bajas y objetivos. Plantar, desactivar, capturar, defender y dar relevos cuentan para el equipo.", 57, 650, 1165, 31, 16, "b6d1d6")
 	career.hide()
 func setup(sala):
 	s = sala
@@ -224,7 +224,7 @@ func draw():
 	address.tooltip_text = address.text
 	var names = s.g.maps25.NAMES
 	picture.texture = load("res://frentes/foto%d.jpg" % s.map)
-	notes.text = ["Maletín   /   90 s   /   Primero en ganar 3", "Dos objetivos   /   75 s   /   Primero en ganar 3", "20 bajas   /   3 min   /   Vuelves en 4 s", "3 capturas   /   6 min   /   E para el relevo", "Todos contra todos   /   11 armas   /   6 min"][s.kind]
+	notes.text = ["Planta y defiende 30 s   /   Primero en ganar 3", "Dos objetivos   /   100 s   /   Primero en ganar 3", "20 bajas   /   3 min   /   Vuelves en 4 s", "3 capturas   /   6 min   /   E para el relevo", "Todos contra todos   /   11 armas   /   6 min"][s.kind]
 	var fields = [s.MODES[s.kind], names[s.map], str(s.cap), str(s.bots), s.LEVEL[s.skill - 1], s.SIDES[s.balance], "Sí" if s.replace else "No"]
 	for i in settings.size():
 		settings[i][1].text = fields[i]

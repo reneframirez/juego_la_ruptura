@@ -1,4 +1,9 @@
 extends RefCounted
+# El portador planta el maletin en A o B. Quedan 30 s para defenderlo; el rival lo corta manteniendo E.
+const PLANTA = 2.0
+const DEFENSA = 30.0
+const DESACTIVA = 4.0
+const RONDA = 120.0
 
 var g
 var d
@@ -46,13 +51,13 @@ func setup(game):
 	picture = c.picture(menu, "", 56, 165, 636, 358)
 	u.block(menu, 56, 165, 636, 4, "ffb767")
 	map_btn = c.button(menu, "", 56, 533, 636, 58, change_map, false, 18)
-	u.text(menu, "UN MALETÍN    /    DOS SALIDAS", 736, 160, 482, 40, 18, "ffbf73", true)
-	var hints = ["Recoge el maletín del centro con E.", "Solo llevas pistola. Cúbrete y avanza.", "Con Q pásalo a un aliado a 6 m o suéltalo.", "Mantén E en A o B durante 2 segundos."]
+	u.text(menu, "UN MALETÍN    /    DOS PUNTOS", 736, 160, 482, 40, 18, "ffbf73", true)
+	var hints = ["Recoge el maletín del centro con E.", "Solo llevas pistola. Cúbrete y avanza.", "Con Q pásalo a un aliado a 6 m o suéltalo.", "Mantén E 2 s en A o B y defiende 30 s."]
 	for i in 4:
 		u.text(menu, "0" + str(i + 1), 736, 217 + i * 49, 43, 39, 18, "83ebdc", true)
 		u.text(menu, hints[i], 783, 217 + i * 49, 469, 39, 17, "ecf5f2")
 	u.block(menu, 735, 430, 484, 1, "41606b")
-	var tip = u.text(menu, "Extraigan o eliminen a la otra dupla.\nA los 90 s gana quien más tiempo lo tuvo.\nEl rival recibe tu ubicación cada 4 s.", 736, 448, 480, 104, 18, "c6d8e2")
+	var tip = u.text(menu, "Si explota, gana quien lo plantó. El rival\nlo desactiva manteniendo E durante 4 s.\nSin plantar, a los 2 min gana la posesión.", 736, 448, 480, 104, 18, "c6d8e2")
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	u.text(menu, "El torneo rota mapas y parejas automáticamente.", 736, 552, 501, 39, 17, "83ebdc", true)
 	c.button(menu, "Practicar con bots", 56, 622, 300, 62, launch.bind(false), false, 18)
@@ -128,7 +133,7 @@ func get_player(n):
 		if p.slot == n: return p
 	return null
 func reach(p):
-	return owner < 0 and (lock <= 0 or blocked != p.slot) and p.body.position.distance_squared_to(pos) < 5.76 and g.clear(p.body.position + Vector3.UP, pos + Vector3.UP * 0.34)
+	return owner < 0 and d.phase == d.VIVA and (lock <= 0 or blocked != p.slot) and p.body.position.distance_squared_to(pos) < 5.76 and g.clear(p.body.position + Vector3.UP, pos + Vector3.UP * 0.34)
 func partner(p):
 	var closest = null
 	var best = 36.0
@@ -174,7 +179,24 @@ func intercept(id, p, k):
 		else: drop(p)
 		return true
 	return k in [4, 5, 6, 70, 71, 72, 106, 107, 108, 109, 110, 44, 60, 61, 74, 98]
+func plantar(p, site):
+	g.rival.objective(owner)
+	if last_pass >= 0: g.rival.assists[last_pass] += 1; g.rival.earn(last_pass, 150)
+	p.unlock = 1 | (1 << d.main[p.slot])
+	p.weapon = d.main[p.slot]; p.delay = maxf(p.delay, 0.3); p.hold = 0.0
+	owner = -1; capture = 0.0; last_pass = -1; blocked = -1
+	pos = d.SITES[site]; ping = pos
+	d.attack = g.team[p.slot]
+	d.armed = site; d.current = -1; d.runner = -1; d.action = 0.0
+	d.phase = d.CARGA
+	g.timer = DEFENSA
+	for ai in d.roles.values(): ai.next = 0.0
+	g.announce("Maletín plantado en " + ("A" if site == 0 else "B") + "   ·   30 segundos")
 func bot_goal(p, a):
+	if d.phase == d.CARGA:
+		var side = 1.0 if g.team[p.slot] == 1 else -1.0
+		if g.team[p.slot] == d.attack: return pos + Vector3(side * 4.6, 0, a.lane * 4.2)
+		return pos if d.runner < 0 or d.runner == p.slot else pos + Vector3(side * 3.6, 0, -a.lane * 3.4)
 	if owner < 0: return pos
 	if owner == p.slot:
 		var goal = d.orders[g.team[p.slot]]
@@ -184,8 +206,8 @@ func bot_goal(p, a):
 		var spot = d.SITES[0] if pos.distance_squared_to(d.SITES[0]) < pos.distance_squared_to(d.SITES[1]) else d.SITES[1]
 		return pos.move_toward(spot, 3.0) + Vector3(a.lane * 1.7, 0, 0)
 	return ping
-func win(f, reason):
-	d.win(f, reason)
+func win(f, reason): d.win(f, reason)
+func cierre():
 	if circuit and g.war.cup in [0, 1] and d.phase == d.FINAL: next = 10.0
 func step(dt):
 	lock = maxf(0.0, lock - dt)
@@ -226,10 +248,8 @@ func step(dt):
 		if prev_site != site: capture = 0.0; prev_site = site
 		if site >= 0 and p.hold > 0 and p.load <= 0:
 			capture += dt
-			if capture >= 2.0:
-				g.rival.objective(owner)
-				if last_pass >= 0: g.rival.assists[last_pass] += 1; g.rival.earn(last_pass, 150)
-				win(g.team[owner], "Extracción en " + ("A" if site == 0 else "B"))
+			if capture >= PLANTA:
+				plantar(p, site)
 				return
 		else: capture = 0.0
 	if g.timer <= 0.0:
@@ -239,6 +259,7 @@ func step(dt):
 			win(side, "Empate    /    Prioridad de " + g.TEAM[side])
 		else: win(side, "Mayor tiempo de control")
 func marker():
+	if d.phase == d.CARGA and d.armed >= 0: return d.SITES[d.armed]
 	return pos if owner < 0 or g.team[owner] == g.team[g.slot] else ping
 func draw(p):
 	var u = g.ui
@@ -252,12 +273,12 @@ func draw(p):
 	var ally = owner >= 0 and g.team[owner] == team
 	u.title.text = "GOLPE Y FUGA   /   " + g.TEAM[team].to_upper()
 	if d.phase == d.PREVIA:
-		u.prompt.text = "E   Recoger o extraer     ·     Q   Pasar o soltar     ·     U   Cortar la luz en A o B"
-		g.liga.layout_title.text = "GOLPE Y FUGA      /      Primero en ganar 3      ·      90 s      ·      " + g.liga.MAPS[g.liga.layout]
+		u.prompt.text = "E   Recoger, plantar o desactivar     ·     Q   Pasar o soltar     ·     U   Cortar la luz en A o B"
+		g.liga.layout_title.text = "GOLPE Y FUGA      /      Primero en ganar 3      ·      2 min      ·      " + g.liga.MAPS[g.liga.layout]
 	elif d.phase == d.CORTE: u.prompt.text = "Ronda   +$%d      ·      Saldo   $%d      ·      Vuelve el maletín al centro" % [g.rival.bonus[p.slot], g.rival.money[p.slot]]
 	elif d.phase == d.FINAL and circuit and g.war.cup in [0, 1]:
 		g.liga.next_label.text = "Cambio de mapa y parejas en %d s     ·     T   Adelantar (anfitrión)" % ceili(next)
-	if d.is_live(): d.result.text = "RONDA %d     /     " % d.round_id + ("TORNEO   %d DE 3" % (g.war.cup + 1) if circuit else "EXTRACCIÓN")
+	if d.is_live(): d.result.text = "RONDA %d     /     " % d.round_id + ("TORNEO   %d DE 3" % (g.war.cup + 1) if circuit else "GOLPE Y FUGA")
 	if not show: return
 	u.hint.text = "E  Objetivo    ·    Q  Pasar o soltar\nP  Puerta    ·    U  Luz    ·    M  Plano"
 	var goal = marker()
@@ -266,19 +287,37 @@ func draw(p):
 	var px = clampf(640.0 + angle * 430.0, 382.0, 1155.0)
 	badge.position = Vector2(px - 103.0, 146.0)
 	badge.visible = not mine
+	if d.phase == d.CARGA: draw_carga(p, team, angle, goal); return
 	icon.text = ("MALETÍN" if owner < 0 else ("ALIADO" if ally else "ÚLTIMA SEÑAL")) + "   %d m" % roundi(goal.distance_to(p.body.position))
 	if absf(angle) > 0.92: icon.text = ("‹  " if angle < 0 else "") + icon.text + ("  ›" if angle >= 0 else "")
 	var who = "LIBRE" if owner < 0 else ("LO LLEVAS TÚ" if mine else g.NAMES[owner].to_upper())
 	ribbon.get_child(1).text = "ARCA   %.1f s       /       %s       /       %.1f s   RUPTURA" % [control[0], who, control[1]]
-	progress.size.x = 576.0 * minf(1.0, capture * 0.5)
+	progress.size.x = 576.0 * minf(1.0, capture / PLANTA)
 	if p.dead > 0: return
-	u.task.text = "A los 90 s gana la mayor posesión   ·   Empate para " + g.TEAM[d.attack] if owner < 0 else "Próxima señal en %d s     ·     " % ceili(scan) + ("Llega a A o B" if ally else "Vigila las dos salidas")
+	u.task.text = "A los 2 min gana la mayor posesión   ·   Empate para " + g.TEAM[d.attack] if owner < 0 else "Próxima señal en %d s     ·     " % ceili(scan) + ("Llega a A o B" if ally else "Vigila las dos salidas")
 	if owner < 0: u.prompt.text = "E   /   Recoger el maletín" if reach(p) else "Llega primero al maletín"
 	elif mine:
 		if hint_time <= g.stage_time or hint_time > g.stage_time + 0.16:
 			buddy_hint = partner(p)
 			hint_time = g.stage_time + 0.11
 		u.prompt.text = "Q   /   Pasar a " + g.NAMES[buddy_hint.slot] if buddy_hint else "Q   /   Soltar el maletín"
-		if d.site(p) >= 0: u.prompt.text = "Mantén E   /   Extracción   %.1f s" % maxf(0.0, 2.0 - capture)
+		if d.site(p) >= 0: u.prompt.text = "Mantén E   /   Plantar el maletín   %.1f s" % maxf(0.0, PLANTA - capture)
 	elif ally: u.prompt.text = "Cubre a " + g.NAMES[owner] + "   ·   Acércate para recibir un pase"
 	else: u.prompt.text = "Intercepta al portador en A o B"
+func draw_carga(p, team, angle, goal):
+	var u = g.ui
+	var cuida = team == d.attack
+	var letra = "A" if d.armed == 0 else "B"
+	var queda = ceili(g.timer)
+	icon.text = "MALETÍN  " + letra + "   %d m" % roundi(goal.distance_to(p.body.position))
+	if absf(angle) > 0.92: icon.text = ("‹  " if angle < 0 else "") + icon.text + ("  ›" if angle >= 0 else "")
+	ribbon.get_child(1).text = "PLANTADO EN " + letra + "       /       EXPLOTA EN %d s       /       " % queda + ("DEFIÉNDELO" if cuida else "DESACTÍVALO")
+	progress.size.x = 576.0 * (d.action if d.runner >= 0 else clampf(g.timer / DEFENSA, 0.0, 1.0))
+	if p.dead > 0: return
+	var corta = d.runner >= 0
+	u.task.text = "El rival está desactivando el maletín" if cuida and corta else ("Aguanta hasta que explote" if cuida else "" if d.runner == p.slot else "Llega a " + letra + " y mantén E durante 4 s")
+	if cuida: u.prompt.text = "¡Lo están desactivando!   ·   Vuelve a " + letra if corta else "Protege el maletín en " + letra
+	elif d.runner == p.slot: u.prompt.text = "Desactivando   /   %.1f s" % maxf(0.0, DESACTIVA * (1.0 - d.action))
+	elif corta: u.prompt.text = "Cubre a " + g.NAMES[d.runner] + "   ·   Está desactivando"
+	elif d.close_enough(p): u.prompt.text = "Mantén E   /   Desactivar el maletín" if g.timer > DESACTIVA else "Ya no alcanza el tiempo   ·   ¡Aléjate!"
+	else: u.prompt.text = "Desactiva el maletín en " + letra
