@@ -30,7 +30,9 @@ func setup(owner_game):
 	preferred = clampi(int(cfg.get_value("video", "perfil", 1 if integrated else 2)), 0, 4)
 	active = preferred
 	fov = clampi(cfg.get_value("video", "fov", 76), 65, 99)
-	limit = cfg.get_value("video", "fps", 30 if integrated else 60)
+	limit = cfg.get_value("video", "fps", 60)
+	# La 0.6.1 guardaba 30 por defecto en graficas integradas: se sube una sola vez
+	if integrated and limit == 30 and not cfg.get_value("video", "rev07", false): limit = 60
 	if limit not in LIMIT: limit = 60
 	resolution = clampi(cfg.get_value("video", "res", 4), 0, 4)
 	adaptive = cfg.get_value("video", "auto", integrated)
@@ -41,7 +43,7 @@ func setup(owner_game):
 	fps.visible = cfg.get_value("video", "contador", false)
 	root_panel = u.panel(self, Vector2.ZERO, Vector2(1280, 720), Color("030e16f9"))
 	root_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	u.label(root_panel, "L A   R U P T U R A      /      0 . 6 . 1", 234, 45, 800, 32, 15, u.AMBER, true)
+	u.label(root_panel, "L A   R U P T U R A      /      0 . 7", 234, 45, 800, 32, 15, u.AMBER, true)
 	u.label(root_panel, "Rendimiento y controles", 232, 77, 810, 61, 38, u.PAPER, true)
 	var options = [
 		["Calidad 3D", LEVEL, preferred],
@@ -101,6 +103,7 @@ func save():
 func write():
 	for key in ["perfil", "res", "fps", "fov", "contador", "auto", "sens"]:
 		cfg.set_value("video", key, { "perfil": preferred, "res": resolution, "fps": limit, "fov": fov, "contador": fps.visible, "auto": adaptive, "sens": g.sensitivity }[key])
+	cfg.set_value("video", "rev07", true)
 	cfg.save("user://ajustes10.cfg")
 var recovery = 0.0
 var rescue01 = false

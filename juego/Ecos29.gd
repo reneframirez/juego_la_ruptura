@@ -101,7 +101,7 @@ func show_menu(lan):
 		else: g.start_solo()
 		return
 	start_lan = lan
-	main_title.text = "CAMPAÑA     /     " + ("PATRULLA LAN   ·   2 A 4" if lan else "INDIVIDUAL") + "     /     0.6.1"
+	main_title.text = "CAMPAÑA     /     " + ("PATRULLA LAN   ·   2 A 4" if lan else "INDIVIDUAL") + "     /     0.7"
 	plan.text = "El anfitrión guarda el avance de toda la patrulla. Entra en el mismo orden para continuar." if lan else "El siguiente punto de control sustituye al anterior de esta modalidad. Para continuar, vuelve a la portada."
 	menu.move_to_front()
 	menu.show()

@@ -32,6 +32,12 @@ func poner(pos, yaw = 0.0):
 	if "gancho" in g: g.gancho.reiniciar(p)
 func start(game, arg):
 	g = game
+	if arg == "qa07-lan-host" or arg == "qa07-lan-cliente":
+		await lan(arg == "qa07-lan-host")
+		return
+	if arg.begins_with("qa07-fotos"):
+		await fotos(int(arg.right(1)))
+		return
 	var mapa = int(arg.right(1)) if arg.begins_with("qa07-gancho") else 6
 	g.maps25.choose(mapa)
 	g.duel.launch(false, 4)
@@ -123,7 +129,15 @@ func movimiento():
 	g.golpe.on = true; g.golpe.owner = p.slot
 	assert_ok(not h.lanzar(p), "Con el maletin no hay gancho")
 	g.golpe.on = false; g.golpe.owner = -1
-	assert_ok(h.lanzar(p), "Disponible de nuevo")
+	# Ruta real: tecla T -> orden -> anfitrion
+	g.duel.phase = g.duel.VIVA
+	push_key(KEY_T, true); push_key(KEY_T, false)
+	Input.flush_buffered_events()
+	assert_ok(not g.order_queue.is_empty() and g.order_queue[-1][1] == 64, "La tecla T pide el gancho")
+	while not g.order_queue.is_empty():
+		var o = g.order_queue.pop_front()
+		g.interact(o[0], o[1])
+	assert_ok(p.act == 6, "La orden lanza el gancho en partida")
 	p.jump = true
 	await pasos(6)
 	assert_ok(p.act != 6 and plano_xz() > 4.0, "Saltar suelta el gancho con impulso  %.1f m/s" % plano_xz())
@@ -170,3 +184,104 @@ func barrido(mapa):
 	assert_ok(subidas * 10 >= bordes * 8, "Mapa %d: sube %d de %d bordes" % [mapa, subidas, bordes])
 	assert_ok(fuera == 0 and hondo == 0, "Mapa %d: nadie sale (fuera %d, hondo %d), altura maxima %.1f" % [mapa, fuera, hondo, alto])
 	assert_ok(atrapado == 0, "Mapa %d: nadie queda atrapado (%d)" % [mapa, atrapado])
+
+func fotos(mapa):
+	# Capturas reales de la interfaz y del gancho en una sala con bots. Deja PNG en user://
+	seed(94001)
+	g.quality.limit = 0
+	g.maps25.pick = mapa
+	g.sala.map = mapa
+	g.sala.kind = 2
+	g.sala.bots = 7
+	g.sala.skill = 1
+	g.sala.host("", false)
+	g.sala.start()
+	await cargar()
+	await delay(0.5)
+	await foto("previa")
+	g.timer = 0.04
+	while not g.duel.is_live(): await get_tree().process_frame
+	p = g.peers[1]
+	p.protect = 9999.0
+	await delay(1.0)
+	await foto("vivo")
+	for k in 400:
+		p.yaw = randf_range(-PI, PI); p.pitch = 0.3
+		if g.gancho.buscar(p).size() and g.gancho.buscar(p)[1] != null: break
+		if k % 8 == 7: p.body.position = g.arena.free_place(Vector3(randf_range(-40, 40), 0, randf_range(-20, 20)))
+		await get_tree().physics_frame
+	g.yaw = p.yaw; g.pitch = p.pitch
+	p.body.velocity = Vector3.ZERO
+	push_key(KEY_T, true); push_key(KEY_T, false)
+	for k in 60:
+		await get_tree().physics_frame
+		if p.act == 6 and p.duration < 1.1: break
+	print("FOTO acto ", p.act, " borde ", p.gancho_borde, " pos ", p.body.position)
+	await foto("gancho")
+	await delay(1.0); print("FOTO techo en ", p.body.position)
+	await delay(1.2)
+	await foto("techo")
+	for o in g.peers.values():
+		if g.team[o.slot] != g.team[p.slot]:
+			for k in 3: g.duel.kill(o, p, "Ametralladora", k == 1)
+			p.protect = 0.0
+			p.hp = 0
+			p.dead = 4.0
+			break
+	await delay(0.4)
+	await foto("caida")
+	get_tree().quit()
+func foto(n):
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("user://%s.png" % n)
+	print("FOTO ", n)
+
+func esperar(cond, seg):
+	var tope = Time.get_ticks_msec() + seg * 1000
+	while Time.get_ticks_msec() < tope:
+		if cond.call(): return true
+		await get_tree().process_frame
+	return false
+func lan(anfitrion):
+	# Dos copias reales: el invitado usa T y ambos deben ver lo mismo
+	if anfitrion:
+		g.maps25.pick = 6; g.sala.map = 6; g.sala.kind = 2; g.sala.bots = 2; g.sala.skill = 0
+		g.sala.host("", false)
+		assert_ok(await esperar(func(): return g.roster.size() >= 2 and g.roster.keys().any(func(k): return k > 1), 25), "Entra el invitado")
+		await delay(0.6)
+		g.sala.start()
+	else:
+		await delay(2.0)
+		g.sala.join("127.0.0.1", "")
+	assert_ok(await esperar(func(): return g.phase == 5 and not g.busy and not g.pending and g.peers.size() >= 2 and g.duel.enabled, 30), "Partida cargada")
+	if anfitrion: g.timer = 0.04
+	assert_ok(await esperar(func(): return g.duel.is_live(), 12), "Partida en vivo")
+	if anfitrion:
+		var inv = null
+		for k in g.peers:
+			if k > 1: inv = g.peers[k]
+		g.peers[1].protect = 9999.0; inv.protect = 9999.0
+		# Frente a la casa roja de la prueba anterior
+		inv.body.position = Vector3(9.067769 - 6.0, 0.1, -4.6)
+		var visto = [false, 0.0]
+		await esperar(func():
+			if inv.act == 6: visto[0] = true
+			visto[1] = maxf(visto[1], inv.body.position.y)
+			return visto[0] and visto[1] > 6.9, 14)
+		assert_ok(visto[0], "El anfitrion ve el gancho del invitado")
+		assert_ok(visto[1] > 6.9, "El invitado sube al techo  y=%.2f" % visto[1])
+		await delay(3.0)
+	else:
+		p = g.peers[g.local_id]
+		assert_ok(await esperar(func(): return Vector2(p.body.position.x - 3.07, p.body.position.z + 4.6).length() < 2.5, 8), "Recibe su posicion  %s" % p.body.position)
+		g.yaw = -PI / 2 - 0.08; g.pitch = 0.38
+		await delay(0.5)
+		push_key(KEY_T, true); push_key(KEY_T, false)
+		assert_ok(await esperar(func(): return p.act == 6 and p.gancho != null, 3), "El invitado recibe su gancho")
+		await delay(0.1)
+		assert_ok(g.gancho.cuerdas.has(g.local_id) and g.gancho.cuerdas[g.local_id].visible, "Se dibuja la cuerda")
+		assert_ok(await esperar(func(): return p.body.position.y > 6.8, 4), "Llega al techo  y=%.2f" % p.body.position.y)
+		assert_ok(p.gancho_listo > g.stage_time + 2.0, "Recarga replicada")
+		assert_ok(g.sala.active and g.mode == "client", "Sigue conectado")
+	print("RESULTADO07 lan ", "anfitrion" if anfitrion else "invitado", " fallos=", failures)
+	get_tree().quit(1 if failures else 0)

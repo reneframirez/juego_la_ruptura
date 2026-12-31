@@ -19,7 +19,7 @@ func setup(game):
 	g = game
 	var u = g.ui
 	marker = u.label(u.hud, "", 0, 0, 182, 30, 16, Color("ffdc77"), true, 1)
-	recap = u.label(u.hud, "", 214, 455, 852, 47, 19, u.PAPER, true, 1)
+	recap = u.label(u.hud, "", 214, 424, 852, 47, 19, u.PAPER, true, 1)
 	icon = u.label(u.hud, "", 385, 440, 510, 32, 17, u.PAPER, true, 1)
 	tempo = u.label(u.hud, "", 375, 152, 530, 28, 17, Color("ffda82"), true, 1)
 	for node in [marker, recap, icon, tempo]:

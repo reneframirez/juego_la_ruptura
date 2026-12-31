@@ -121,7 +121,8 @@ var suits291 = [0, 1, 2, 3]
 func recover_local24():
 
 	if in_test or not OS.get_cmdline_user_args().is_empty(): return
-	var old_dir = OS.get_user_data_dir().get_base_dir().path_join("LA RUPTURA 0.6")
+	var old_dir = OS.get_user_data_dir().get_base_dir().path_join("LA RUPTURA 0.6.1")
+	if not DirAccess.dir_exists_absolute(old_dir): old_dir = OS.get_user_data_dir().get_base_dir().path_join("LA RUPTURA 0.6")
 	if not DirAccess.dir_exists_absolute(old_dir): old_dir = OS.get_user_data_dir().get_base_dir().path_join("LA RUPTURA 0.5")
 	if not DirAccess.dir_exists_absolute(old_dir): old_dir = OS.get_user_data_dir().get_base_dir().path_join("LA RUPTURA 0.4")
 	if not DirAccess.dir_exists_absolute(old_dir): old_dir = OS.get_user_data_dir().get_base_dir().path_join("LA RUPTURA 0.3")
@@ -1095,6 +1096,10 @@ func interact(id, k):
 	if not peers.has(id): return
 	var p = peers[id]
 	if phase == 7 and wild.interact(id, p, k): return
+	if k == 64:
+		if duel.enabled and duel.is_live():
+			if not gancho.lanzar(p) and id == local_id: play("light", -20)
+		return
 	if k >= 920 and k <= 923:
 		pulsa.request(id, p, k - 920)
 		return
@@ -1208,10 +1213,6 @@ func interact(id, k):
 		if k in [62, 63]:
 			p.desire = 2 if k == 62 else 4
 			p.grace_step = 0.16
-		return
-	if k == 64:
-		if duel.enabled and duel.is_live():
-			if not gancho.lanzar(p) and id == local_id: play("light", -20)
 		return
 	if k == 44:
 		share(id, p)

@@ -1,7 +1,7 @@
 extends RefCounted
 const KEYCAP = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "−"]
 const BASE = [0, 1, 2, 3, 4, 5, 1, 2, 0, 3, 4]
-const DESCR = ["Pistola", "Fusil", "Escopeta", "Subfusil", "Precisión", "Ametralladora", "Semiauto", "Doble cañón", "Magnum", "Silenciado", "Cerrojo"]
+const DESCR = ["Pistola", "Fusil", "Escopeta", "Subfusil", "Precisión", "Ametrall.", "Semiauto", "Dos caños", "Magnum", "Silenciado", "Cerrojo"]
 const COLOR = ["a7b9bb", "37dfdb", "ffb34e", "d98452", "8dcd92", "d9b570", "c68743", "cc623a", "ceb67b", "849b88", "ae8e6f"]
 var g
 var screen

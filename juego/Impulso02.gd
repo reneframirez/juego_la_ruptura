@@ -211,7 +211,7 @@ func draw(p, dt):
 	var wait = ceili(maxf(until[n], lock[f]) - t)
 	var value = charge[n]
 	var line = "APOYO    %d / 100" % value
-	var more = "Objetivos · bajas · asistencias"
+	var more = "Sube con bajas y metas"
 	if value == 100 and wait <= 0:
 		line = "F1 Radar      F2 Humo"
 		more = "F3 Recarga  F4 Munición"

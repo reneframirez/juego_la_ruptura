@@ -820,3 +820,6 @@ func notifications():
 	for line in kills:
 		if g.stage_time - line[0] < 4.6: list.append(line[1])
 	feed.text = "\n".join(list)
+	# Debajo de la lista de aliados, no encima
+	var filas = g.ui.context10.text.count("\n") + 1 if g.ui.context10.text != "" else 0
+	feed.position.y = 145 if filas == 0 else 148 + 25 * filas

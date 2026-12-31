@@ -186,14 +186,15 @@ func dibujar(p):
 		if not activa: continue
 		var m = cuerda(id)
 		var ini
-		if id == g.local_id: ini = g.cam.global_transform * Vector3(-0.17, -0.2, -0.32)
+		if id == g.local_id: ini = g.cam.global_transform * Vector3(-0.24, -0.3, -0.5)
 		else: ini = o.body.position + Vector3.UP * 1.25
 		var d = fin - ini
 		m.visible = d.length() > 0.2
 		if m.visible:
 			m.global_position = ini + d * 0.5
 			m.look_at(fin, Vector3.UP if absf(d.normalized().y) < 0.98 else Vector3.RIGHT)
-			m.scale = Vector3(1, 1, d.length())
+			var fino = 0.32 if id == g.local_id else 1.0
+			m.scale = Vector3(fino, fino, d.length())
 	panel.visible = g.duel.enabled and g.war.rule != 8 and p.dead <= 0 and g.duel.phase < g.duel.CORTE and not g.ui.tab.visible and not g.ui.plano.visible
 	if not panel.visible: return
 	var falta = p.get("gancho_listo", 0.0) - g.stage_time
