@@ -36,6 +36,7 @@ var config05 = preload("res://Partida05.gd").new()
 var career_btn
 var edit_btn
 var stat_title
+var puesto07
 var teaser
 var career
 var stats01 = []
@@ -130,6 +131,7 @@ func setup(sala):
 	for j in 6:
 		var field = c.text(table, hdr[j], [26, 154, 365, 452, 547, 632][j], 64, 116, 24, 13, "94c6d2", true)
 		if j == 4: stat_title = field
+		if j == 0: puesto07 = field
 	for i in 10:
 		var bg = c.panel(table, 14, 92 + 33 * i, 700, 31, "112d38")
 		var line = [bg]
@@ -193,7 +195,7 @@ func message(t):
 func tune(i, delta):
 	if s.g.mode != "host" or s.waiting: return
 	match i:
-		0: s.kind = posmod(s.kind + delta, 4)
+		0: s.kind = posmod(s.kind + delta, s.MODES.size())
 		1: s.map = posmod(s.map + delta, 7)
 		2: s.cap = clampi(s.cap + delta, maxi(2, s.humans.size()), 10)
 		3:
@@ -222,7 +224,7 @@ func draw():
 	address.tooltip_text = address.text
 	var names = s.g.maps25.NAMES
 	picture.texture = load("res://frentes/foto%d.jpg" % s.map)
-	notes.text = ["Maletín   /   90 s   /   Primero en ganar 3", "Dos objetivos   /   75 s   /   Primero en ganar 3", "20 bajas   /   3 min   /   Vuelves en 4 s", "3 capturas   /   6 min   /   E para el relevo"][s.kind]
+	notes.text = ["Maletín   /   90 s   /   Primero en ganar 3", "Dos objetivos   /   75 s   /   Primero en ganar 3", "20 bajas   /   3 min   /   Vuelves en 4 s", "3 capturas   /   6 min   /   E para el relevo", "Todos contra todos   /   11 armas   /   6 min"][s.kind]
 	var fields = [s.MODES[s.kind], names[s.map], str(s.cap), str(s.bots), s.LEVEL[s.skill - 1], s.SIDES[s.balance], "Sí" if s.replace else "No"]
 	for i in settings.size():
 		settings[i][1].text = fields[i]
@@ -291,25 +293,28 @@ func board(dt):
 	if not table.visible:
 		table.show()
 		table.move_to_front()
-	stat_title.text = "CAPT." if s.kind == 3 else ("CAB." if s.kind == 2 else "DAÑO")
+	puesto07.text = "PUESTO" if s.kind == 4 else "EQUIPO"
+	stat_title.text = "CAPT." if s.kind == 3 else ("ARMA" if s.kind == 4 else ("CAB." if s.kind == 2 else "DAÑO"))
 	heading.text = s.MODES[s.kind].to_upper() + "     /     " + g.maps25.NAMES[g.maps25.current].to_upper()
 	var index = 0
 	var connected = g.multiplayer.get_peers() if g.mode == "host" else PackedInt32Array()
-	for f in 2:
-		for id in g.peers:
-			var o = g.peers[id]
+	var orden07 = g.carrera.tabla() if s.kind == 4 else g.peers.values()
+	for f in (1 if s.kind == 4 else 2):
+		for o in orden07:
+			var id = g.roster.find_key(o.slot)
+			if id == null: continue
 			var k = o.slot
-			if g.team[k] != f: continue
+			if g.team[k] != f and s.kind != 4: continue
 			var line = rows[index]
 			index += 1
 			line[0].show()
 			line[0].color = Color("24505a" if id == g.local_id else ("12323d" if not f else "302931"))
-			line[1].text = g.TEAM[f].to_upper()
+			line[1].text = g.TEAM[f].to_upper() if s.kind != 4 else str(index) + "."
 			line[1].add_theme_color_override("font_color", Color("ffba80" if f else "87e8dc"))
 			line[2].text = ("›  " if id == g.local_id else "") + g.NAMES[k]
 			line[3].text = str(o.kills)
 			line[4].text = str(d.downs[k])
-			line[5].text = str(g.balance.current[k * 4 + 2]) if g.rival.on else (str(d.flag.caps[k]) if s.kind == 3 else str(g.war.headshots[k]))
+			line[5].text = str(g.balance.current[k * 4 + 2]) if g.rival.on else (str(d.flag.caps[k]) if s.kind == 3 else (("%d/11" % mini(g.carrera.nivel[k] + 1, 11)) if s.kind == 4 else str(g.war.headshots[k])))
 			var lag = "—" if id > 0 else "IA"
 			if id == 1: lag = "Host"
 			elif id > 0 and ((g.mode == "host" and id in connected) or (g.mode == "client" and id == g.local_id)):
@@ -329,6 +334,7 @@ func board(dt):
 	elif s.kind == 3:
 		var score = d.flag.scores()
 		foot.text = "Arca %d  /  %d Ruptura     ·     Tus relevos %d     ·     Defensas %d" % [score[0], score[1], g.squad.relays[g.slot], d.flag.saves[g.slot]]
+	elif s.kind == 4: foot.text = "Una baja, un arma nueva. Una baja con el filo hace retroceder al rival."
 	else: foot.text = "20 bajas o el mejor marcador a los 3 min. Si empatan, decide la próxima baja."
 	if d.phase == d.FINAL:
 		var best = g.record23.mvp01()
@@ -337,3 +343,6 @@ func board(dt):
 		heading.text = ("VICTORIA" if winner01 == g.team[g.slot] else "DERROTA") + "    /    " + s.MODES[s.kind].to_upper()
 		var totals = d.flag.scores() if s.kind == 3 else g.points
 		foot.text = "Arca %d – %d Ruptura   ·   %s   ·   %s" % [int(totals[0]), int(totals[1]), name01, g.record23.last01]
+		if s.kind == 4:
+			heading.text = ("VICTORIA" if g.war.winner == g.slot else "GANA " + (g.NAMES[g.war.winner].to_upper() if g.war.winner >= 0 else "NADIE")) + "    /    CARRERA DE ARMAS"
+			foot.text = "%s   ·   %s" % [name01, g.record23.last01]

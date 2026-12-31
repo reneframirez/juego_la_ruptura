@@ -1,0 +1,44 @@
+﻿LA RUPTURA 0.7.1    /    ARMAS Y CARRERA DE ARMAS
+
+ARMAS
+- Apuntas mejor al moverte y al saltar. Cada arma tiene un papel:
+  Subfusil y silenciado    Rápidos. De cerca y en movimiento.
+  Fusil                    El más parejo, bueno a media y larga distancia.
+  Ametralladora            Mucha munición, pero caminas más lento.
+  Semiauto y magnum        Pocos tiros y bien puestos.
+  Escopeta y dos caños     Muy cerca.
+  Precisión y cerrojo      Lejos y quieto. El cerrojo castiga disparar corriendo.
+- Disparos especiales con Q (clic central en Golpe y fuga y en Sabotaje):
+  Escopeta     Bala única: un solo proyectil fuerte a media distancia. Gasta 2.
+  Dos caños    Impulso: los dos cañones te empujan hacia atrás. Mira al suelo para saltar alto.
+  Magnum       Abanico: cuatro tiros seguidos, de cerca.
+  Cerrojo      Perforante: conserva todo su daño al atravesar paredes delgadas.
+  Un panel junto a la munición muestra la recarga. Solo en competitivo.
+- Los bots de nivel Normal o más usan la bala única, el abanico y el perforante.
+
+MODO NUEVO: CARRERA DE ARMAS
+- Todos contra todos, de 2 a 10 jugadores contando bots. Dura 6 minutos como máximo.
+- Cada baja te cambia el arma. Gana quien consiga una baja con cada una de las 11.
+- Orden: subfusil, fusil, ametralladora, silenciado, escopeta, semiauto, dos caños,
+  magnum, precisión, cerrojo y pistola.
+- Una baja con el filo (F) también te hace avanzar, y el rival retrocede un arma.
+- Si se acaba el tiempo, gana quien vaya más adelante.
+
+DE LA PRIMERA ENTREGA
+- 60 FPS por defecto. La 0.6.1 limitaba a 30 los equipos con gráfica Intel.
+- Deslizar y saltar: corre, pulsa Ctrl y luego Espacio. Conservas la velocidad.
+  Si caes con Ctrl pulsado, vuelves a deslizarte. Gasta energía, así que no es infinito.
+- Trepar en el aire: salta hacia un muro bajo y pulsa Espacio otra vez.
+- Gancho: apunta a un muro o borde y pulsa T (o un botón lateral del ratón).
+  Alcanza 22 m y se recarga en 6 s. Espacio te suelta con impulso.
+  No funciona llevando la bandera o el maletín, ni en campaña y supervivencia.
+- Interfaz: ya no se enciman las bajas, el aviso de daño y la barra de armas.
+
+QUÉ PROBAR
+1. F7 para ver los FPS. Juega Carrera de armas en Valparaíso con 5 bots.
+2. Prueba el gancho con T y los disparos especiales con Q.
+3. Si va lento: F8, Calidad 3D en Mínimo y Ajuste automático en Adaptativo.
+
+Los bots todavía no usan el gancho.
+Todos los equipos deben usar la 0.7.1. No se mezcla con la 0.7 ni con la 0.6.1.
+Conserva tu carpeta de la 0.6.1.

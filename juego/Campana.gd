@@ -1,6 +1,8 @@
 extends "res://Partida.gd"
 var pulsa = preload("res://Impulso02.gd").new()
 var gancho = preload("res://Gancho07.gd").new()
+var armas = preload("res://Armas07.gd").new()
+var carrera = preload("res://Carrera07.gd").new()
 var sala = preload("res://Sala01.gd").new()
 func seats(): return 10 if sala.active else 4
 func fill01(value):
@@ -216,6 +218,8 @@ func _ready():
 	sala.setup(self)
 	pulsa.setup(self)
 	gancho.setup(self)
+	armas.setup(self)
+	carrera.setup(self)
 	tactics292.g = self
 	barriers292.g = self
 	if args.size() and args[0].begins_with("qa07"):
@@ -763,7 +767,7 @@ func make_player(id, n):
 			for part in p.model.bones.get_children():
 				if part is MeshInstance3D: part.lod_bias = 0.55 if quality.active == 0 else 0.8
 	if phase == 5:
-		var faction = n if duel.enabled and war.rule == 7 else team[n]
+		var faction = n % 4 if duel.enabled and war.rule == 7 else team[n]
 		var color = Color(["52e9ff", "ff883c", "e895fa", "a6f397"][faction])
 		p.model.bones.get_node("Arca").material_override.set_shader_parameter("accent", color)
 		p.model.harness(faction)
@@ -929,7 +933,7 @@ func _input(ev):
 		return
 	super._input(ev)
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_MIDDLE and ev.pressed and not ui.pause.visible:
-		order(93)
+		order(65 if rival.on and duel.enabled and duel.is_live() and peers.has(local_id) and armas.ESPECIAL.has(peers[local_id].weapon) else 93)
 		return
 	if ev is InputEventMouseButton and ev.button_index in [MOUSE_BUTTON_XBUTTON1, MOUSE_BUTTON_XBUTTON2] and ev.pressed and not ui.pause.visible:
 		if duel.enabled and duel.is_live(): order(64)
@@ -998,7 +1002,7 @@ func _input(ev):
 			KEY_E:
 				if not duel.enabled: order(1)
 				elif duel.flag.rules: order(94)
-			KEY_Q: order(2)
+			KEY_Q: order(65 if duel.enabled else 2)
 			KEY_F: order(60)
 			KEY_ALT: order(62)
 			KEY_W:
@@ -1096,6 +1100,10 @@ func interact(id, k):
 	if not peers.has(id): return
 	var p = peers[id]
 	if phase == 7 and wild.interact(id, p, k): return
+	if k == 65:
+		if duel.enabled and duel.is_live():
+			if not armas.lanzar(id, p) and id == local_id: play("light", -20)
+		return
 	if k == 64:
 		if duel.enabled and duel.is_live():
 			if not gancho.lanzar(p) and id == local_id: play("light", -20)
@@ -1609,7 +1617,8 @@ func fire_weapon(id, p, melee):
 	var critical01 = false
 	var through02 = false
 	if duel.enabled and rival.on and not melee: balance.add(p.slot, 0)
-	var pellets = (11 if w == 7 else 9) if w in [2, 7] and not melee else 1
+	var esp07 = p.get("esp", -1) if duel.enabled and not melee else -1
+	var pellets = (11 if w == 7 else 9) if w in [2, 7] and not melee and esp07 != 2 else 1
 	for j in pellets:
 		var dir = -axes.z
 		if not melee and phase == 5 and open_center:
@@ -1620,7 +1629,9 @@ func fire_weapon(id, p, melee):
 
 				if speed < 1.4 and not p.air: travel = 0.0
 				var drag = maxf(0.0, p.heat - 1.35)
-				radius = ([0.00032, 0.00021, 0.006, 0.0012, 8e-05, 0.0013, 0.00024, 0.011, 0.0004, 0.0014, 3e-05][w] + travel * [0.009, 0.014, 0.012, 0.006, 0.031, 0.018, 0.018, 0.02, 0.012, 0.006, 0.046][w] + (0.034 if p.air else 0.0) + 0.0017 * drag) * (0.69 if p.low else 1.0)
+				radius = ([0.00032, 0.00021, 0.006, 0.0012, 8e-05, 0.0013, 0.00024, 0.011, 0.0004, 0.0014, 3e-05][w] + travel * armas.CORRER[w] + (armas.AIRE[w] if p.air else 0.0) + 0.0017 * drag) * (0.69 if p.low else 1.0)
+				if esp07 == 2: radius = 0.0016 + travel * 0.004
+				elif esp07 == 8: radius = maxf(radius, 0.017)
 				dir += axes.x * sin(1.18 * p.heat) * drag * [0.0008, 0.0018, 0.0, 0.0011, 0.0, 0.0021, 0.0012, 0.0, 0.0018, 0.0014, 0.0][w]
 				if not p.air and w in [1, 3, 5, 6, 8, 9]:
 					radius *= 0.86 if p.heat < 1.5 else 1.0
@@ -1676,6 +1687,7 @@ func fire_weapon(id, p, melee):
 			skin = surface09(end)
 		var dmg = (155 if roles[p.slot] == 4 else 96) if melee else [46, 31, 19 if from.distance_to(end) < 17 else 10, 24 if from.distance_to(end) < 22 else 13, 154, 39, 62, 22 if from.distance_to(end) < 11 else 8, 78, 21, 206][w]
 		if not melee: transmission *= barriers292.attenuate(w, kit292, from.distance_to(end))
+		if esp07 == 10 and transmission > 0.0: transmission = 1.0
 		if melee and pack_blade[p.slot]: dmg = roundi(dmg * 1.43)
 		if melee and p.heavy: dmg = roundi(dmg * 2.15)
 		var b = hit.collider
@@ -1701,10 +1713,11 @@ func fire_weapon(id, p, melee):
 				if not melee: tactics292.hit(enemy, 1 if head else (3 if leg else (2 if arm else 0)), true)
 				var d = from.distance_to(end)
 				if not melee:
-					dmg = [35, 36, 17 if d < 14 else 8, 26 if d < 20 else 18, 98, 39, 49, 21 if d < 12 else 7, 64, 21 if d < 20 else 14, 114][w]
-					if head: dmg = [93, 108, 32, 68, 169, 97, 123, 27, 131, 63, 185][w]
+					dmg = armas.dano(w, d, false) if duel.enabled else [35, 36, 17 if d < 14 else 8, 26 if d < 20 else 18, 98, 39, 49, 21 if d < 12 else 7, 64, 21 if d < 20 else 14, 114][w]
+					if head: dmg = armas.dano(w, d, true) if duel.enabled else [93, 108, 32, 68, 169, 97, 123, 27, 131, 63, 185][w]
 					elif leg: dmg = roundi(dmg * 0.72)
 					elif arm: dmg = roundi(dmg * 0.87)
+					if esp07 == 2: dmg = armas.dano_unica(d, head)
 					if not duel.enabled: dmg = roundi(dmg * 1.58)
 				elif duel.enabled: dmg = 112 if p.heavy else 58
 				dmg = maxi(1, roundi(dmg * transmission * (war.power if duel.enabled else 1.0)))
@@ -2207,6 +2220,7 @@ func simulate(id, p, dt):
 		return
 	p.model.rotation.y = p.yaw
 	p.delay -= dt
+	if duel.enabled: armas.avanzar(id, p)
 	p.trigger_window = 0.11 if p.shoot else p.trigger_window - dt
 	if phase == 4: p.stock[p.weapon] = CAP[p.weapon] * 6
 	var w = p.weapon
@@ -2410,7 +2424,7 @@ func broadcast():
 	var ps = { }
 	for id in peers:
 		var p = peers[id]
-		ps[id] = [p.body.position, p.yaw, p.hp, p.dead, p.load, p.weapon, p.mags, p.stock, p.unlock, p.kit, p.loot, p.kills, p.low, p.act, p.lean, p.vigor, p.air, p.swing, p.charge, p.loud, p.pitch, p.heat, p.sprint, p.protect, p.stagger23, p.push23, p.get("zone292", 0), p.get("leg292", 0.0), p.get("hand292", 0.0), gancho.fila(p)]
+		ps[id] = [p.body.position, p.yaw, p.hp, p.dead, p.load, p.weapon, p.mags, p.stock, p.unlock, p.kit, p.loot, p.kills, p.low, p.act, p.lean, p.vigor, p.air, p.swing, p.charge, p.loud, p.pitch, p.heat, p.sprint, p.protect, p.stagger23, p.push23, p.get("zone292", 0), p.get("leg292", 0.0), p.get("hand292", 0.0), gancho.fila(p), armas.fila(p)]
 	var ms = { }
 	for k in mobs:
 		var m = mobs[k]
@@ -2560,6 +2574,7 @@ func snapshot(ver: int, seq: int, length: int, packed: PackedByteArray):
 		p.stagger23 = a[24]
 		p.push23 = a[25]
 		if a.size() > 29: gancho.leer(p, a[29])
+		if a.size() > 30: armas.leer(p, a[30])
 	for k in mobs.keys():
 		if not d[12].has(k):
 			mobs[k].hp = 1 if mobs[k].get("yield292", false) else 0
@@ -3316,6 +3331,7 @@ func _process(dt):
 	if duel.enabled:
 		war.draw(p)
 		gancho.dibujar(p)
+		armas.dibujar(p)
 	if duel.enabled and rival.on:
 		rival.ui.draw(p)
 		liga.draw(p, dt)
@@ -3631,7 +3647,7 @@ func init_motion(p):
 	p.stagger23 = 0.0
 	p.push23 = Vector3.ZERO
 	p.body.floor_snap_length = 0.32
-	p.merge({ "leg292": 0.0, "hand292": 0.0, "zone292": 0, "vigor": 100.0, "recover": 0.0, "act": 0, "duration": 0.0, "rest_move": 0.0, "vector": Vector3.ZERO, "climb_start": Vector3.ZERO, "climb_end": Vector3.ZERO, "tilt": 0.0, "lean": 0.0, "wants_low": false, "kick": 0.0, "charge": -1.0, "heavy": false, "air": false, "dodge": 0.0, "previous": 0.0, "swing": 0.0, "alert": 0.0, "alert_pos": Vector3.ZERO, "loud": 0.0, "step_timer": 0.0, "desire": 0, "grace_step": 0.0, "impulso": 0.0, "volaba": false, "gancho": null, "gancho_borde": null, "gancho_paso": null, "gancho_listo": 0.0, "gancho_traba": 0.0 }, true)
+	p.merge({ "leg292": 0.0, "hand292": 0.0, "zone292": 0, "vigor": 100.0, "recover": 0.0, "act": 0, "duration": 0.0, "rest_move": 0.0, "vector": Vector3.ZERO, "climb_start": Vector3.ZERO, "climb_end": Vector3.ZERO, "tilt": 0.0, "lean": 0.0, "wants_low": false, "kick": 0.0, "charge": -1.0, "heavy": false, "air": false, "dodge": 0.0, "previous": 0.0, "swing": 0.0, "alert": 0.0, "alert_pos": Vector3.ZERO, "loud": 0.0, "step_timer": 0.0, "desire": 0, "grace_step": 0.0, "impulso": 0.0, "volaba": false, "gancho": null, "gancho_borde": null, "gancho_paso": null, "gancho_listo": 0.0, "gancho_traba": 0.0, "esp": -1, "esp_cola": 0, "esp_listo": 0.0 }, true)
 func spend(p, amount):
 	if p.vigor < amount: return false
 	p.vigor -= amount
@@ -3791,6 +3807,7 @@ func move_actor(p, dt):
 	if phase == 5:
 		pace = 3.45 if p.low else (10.25 if p.sprint else 6.302)
 		if p.act == 0 and p.shoot and p.sprint: pace = 6.302
+		if duel.enabled: pace *= armas.PESO[p.weapon]
 	if duel.enabled and duel.flag.rules and p.slot in duel.flag.carrier: pace *= 0.86
 	if phase == 7: pace *= wild.t.speed(p.slot)
 	if p.get("leg292", 0.0) > stage_time: pace *= 0.72

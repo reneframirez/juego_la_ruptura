@@ -90,7 +90,7 @@ func setup(game):
 	menu = u.panel(u.menu, Vector2.ZERO, Vector2(1280, 720), Color("06131c"))
 	menu.mouse_filter = Control.MOUSE_FILTER_STOP
 	menu.hide()
-	u.label(menu, "L A   R U P T U R A      /      0 . 6 . 1       +       B A T A L L A   L I B R E", 55, 23, 995, 30, 14, Color("75dbd4"), true)
+	u.label(menu, "L A   R U P T U R A      /      0 . 7 . 1       +       B A T A L L A   L I B R E", 55, 23, 995, 30, 14, Color("75dbd4"), true)
 	tag = u.label(menu, "INSTINTO DE GUERRA", 52, 50, 960, 64, 44, u.PAPER, true)
 	tag.add_theme_font_override("font", preload("res://OpenSans-CondBold.ttf"))
 	u.button(menu, "‹    Volver", 1069, 43, 154, menu.hide)
@@ -212,6 +212,7 @@ func prepare(k, story = false):
 	g.rival.on = false
 	cup = -1
 	rule = k
+	g.carrera.empezar(false)
 	if story or rule != 1:
 		capture_goal = 1
 		capture_button.text = "Una captura para ganar"
@@ -275,10 +276,12 @@ func cup_hud(p):
 		u.notice.text = "EMPATE    +1" if winner < 0 else ("VICTORIA    +3" if won(p.slot) else "DERROTA    +0")
 		d.result.text = ("SERIE COMPLETA" if cup == 2 else "SIGUE   /   " + g.maps25.NAMES[ROTATION[series * 3 + cup + 1]].to_upper())
 		u.prompt.text = ("T    /    " + ("Otra serie" if cup == 2 else "Cambiar parejas") + "       Esc    /    Salir") if g.mode == "host" else "El anfitrión continúa la serie" if cup < 2 else "El anfitrión puede iniciar otra serie"
-func config(): return [rule, health, power, duration, skills, expected, capture_goal, cup, series, totals, g.rival.on, g.liga.fast, g.liga.layout, g.noche.on, g.golpe.on, g.golpe.circuit]
+func config(): return [rule, health, power, duration, skills, expected, capture_goal, cup, series, totals, g.rival.on, g.liga.fast, g.liga.layout, g.noche.on, g.golpe.on, g.golpe.circuit, g.carrera.on]
 func configure(a):
 	g.golpe.configure(a.size() > 15 and a[14], a.size() > 15 and a[15])
 	rule = a[0]
+	var carrera07 = a.size() > 16 and a[16]
+	if carrera07 != g.carrera.on: g.carrera.empezar(carrera07)
 	g.rival.on = a.size() > 10 and a[10]
 	if a.size() > 13:
 		g.liga.fast = a[11]
@@ -292,7 +295,7 @@ func configure(a):
 	capture_goal = a[6]
 	cup = a[7] if a.size() > 9 else -1
 	if cup >= 0: series = a[8]; totals = a[9]
-func pack(): return [config(), owner, influence, blocked, overtime, winner, boxes, headshots, hits, last_spawn, combat_until, count_bag]
+func pack(): return [config(), owner, influence, blocked, overtime, winner, boxes, headshots, hits, last_spawn, combat_until, count_bag, g.carrera.nivel]
 func read(v):
 	configure(v[0])
 	owner = v[1]
@@ -306,6 +309,7 @@ func read(v):
 	last_spawn = v[9]
 	combat_until = v[10]
 	count_bag = v[11]
+	if v.size() > 12: g.carrera.nivel = v[12]
 func enemy(a, b):
 	return a != b and ((d.enabled and rule == FFA) or g.team[a] != g.team[b])
 func life():
@@ -356,6 +360,7 @@ func home(n):
 	return q
 func safe_spawn(p, base):
 	if rule != FFA: return g.squad.spawn(p, base)
+	if g.carrera.on: return g.carrera.reaparecer(p)
 	var high = -INF
 	for i in 4:
 		var q = home(i)
@@ -438,11 +443,13 @@ func custom_tick(dt):
 				d.equip(id, false)
 				o.protect = 1.85
 				o.unlock = 1 | (1 << d.main[o.slot])
+				if g.carrera.on: g.carrera.dar(o)
 				last_spawn[o.slot] += 1
 				d.used[o.slot] = false
 				g.gear_timer[o.slot] = 0.0
 				g.grenades[o.slot] = 1
 			continue
+		if g.carrera.on: g.carrera.paso(o)
 		if id < 0: d.bot(id, o, dt)
 		if o.shoot or o.bash: o.protect = 0.0
 		g.simulate(id, o, dt)
@@ -459,13 +466,13 @@ func custom_tick(dt):
 	if rule == ZONE: zone_step(dt)
 	var tally = g.points.duplicate()
 	if rule == FFA:
-		tally = [-1, -1, -1, -1]
-		for p in g.peers.values(): tally[p.slot] = p.kills
+		tally = g.fill01(-1)
+		for p in g.peers.values(): tally[p.slot] = g.carrera.nivel[p.slot] if g.carrera.on else p.kills
 	var top = tally.max()
 	if cup >= 0:
 		if top >= 10 or g.timer <= 0.0: finalize(tally.find(top) if tally.count(top) == 1 else -1)
 		return
-	if top >= (12 if rule == FFA else (100 if rule == ZONE else 20)) or g.timer <= 0:
+	if top >= ((g.carrera.META if g.carrera.on else 12) if rule == FFA else (100 if rule == ZONE else 20)) or g.timer <= 0:
 		if tally.count(top) == 1: finalize(tally.find(top))
 		else: overtime = true
 func won(slot):
@@ -672,6 +679,7 @@ func draw(p):
 		u.notice.text = ("VICTORIA    /    " if won(p.slot) else "DERROTA    /    ") + d.msg
 		u.prompt.text = "T    /    Revancha       Esc    /    Salir" if g.mode != "client" else "El anfitrión decide la revancha"
 	elif d.phase == d.CORTE: u.prompt.text = "Siguiente ronda"
+	if g.carrera.on: g.carrera.hud(p, clock)
 	if cup >= 0: cup_hud(p)
 	if rule == RANGE:
 		d.radar.hide()

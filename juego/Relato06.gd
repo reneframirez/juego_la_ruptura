@@ -70,4 +70,4 @@ func ending(bg):
 	data.append("Paso silencioso por el bosque" if e.d.route else "El Consejo oyó la alarma")
 	u.label(pad, "\n".join(data), 60, 405, 598, 190, 17, u.GRAY, false)
 	u.button(pad, "Volver al inicio", 60, 612, 253, g.leave, true)
-	u.label(pad, "El último vagón     /     0.7", 340, 612, 296, 47, 15, u.GRAY, true, 2)
+	u.label(pad, "El último vagón     /     0.7.1", 340, 612, 296, 47, 15, u.GRAY, true, 2)

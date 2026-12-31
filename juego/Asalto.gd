@@ -218,6 +218,8 @@ func equip(id, new_round):
 	g.stance(p, false)
 	p.body.get_child(0).position = Vector3(0, 0.93, 0)
 	p.body.position = home(n) if new_round else g.war.safe_spawn(p, home(n))
+	g.armas.reiniciar(p)
+	g.gancho.reiniciar(p)
 	g.squad.received[n] = { }
 	g.squad.report[n] = ""
 	p.dest = p.body.position
@@ -240,6 +242,9 @@ func equip(id, new_round):
 	p.weapon = main[n]
 	p.mags = g.CAP.duplicate()
 	p.stock = [24, 48, 12, 64, 10, 120, 42, 10, 24, 90, 12]
+	if g.carrera.on:
+		if new_round and round_id == 1 and n < g.carrera.nivel.size(): g.carrera.nivel[n] = 0
+		g.carrera.dar(p)
 	g.arsenal.ammo[n] = 1
 	g.arsenal.dazzled[n] = 0.0
 	p.hold = 0.0
@@ -292,6 +297,7 @@ func interact(id, k):
 		for v in g.peers.values(): v.kills = 0
 		reset()
 		return true
+	if g.carrera.on and k in [4, 5, 6, 70, 71, 72, 106, 107, 108, 109, 110]: return true
 	if (flag.rules or g.war.rule in [4, 5, 7]) and p.dead > 0 and p.dead < 10 and phase == VIVA and k in [5, 6, 70, 71, 72, 106, 107, 108, 109, 110]:
 		main[p.slot] = k - 4 if k < 7 else (k - 67 if k < 100 else k - 100)
 		return true
@@ -390,7 +396,9 @@ func tick(dt):
 		if g.timer <= 0.0:
 			phase = VIVA
 			g.timer = g.war.limit_time()
-			for p in g.peers.values(): p.unlock = 2047 if g.war.rule == 8 else 1 | (1 << main[p.slot])
+			for p in g.peers.values():
+				p.unlock = 2047 if g.war.rule == 8 else 1 | (1 << main[p.slot])
+				if g.carrera.on: g.carrera.dar(p)
 		return
 	if not g.war.boxes.is_empty() and g.tick % 4 == 0: g.war.supplies()
 	if g.golpe.on:
@@ -618,12 +626,13 @@ func bot(id, p, dt):
 	p.shot_angle = Vector2(az, el)
 	if g.sala.active: axis = g.sala.squad.spread(p, a, axis, holding)
 	var dir = axis.rotated(Vector3.UP, -az)
-	if p.mags[p.weapon] == 0 and p.stock[p.weapon] == 0 and p.weapon != 0:
+	if p.mags[p.weapon] == 0 and p.stock[p.weapon] == 0 and p.weapon != 0 and not g.carrera.on:
 		p.weapon = 0
 		p.delay = 0.23
 	var reload27 = (p.mags[p.weapon] < 1 or (not target and p.mags[p.weapon] <= g.CAP[p.weapon] * 0.35)) and not holding
 	if g.sala.active and reload27 and p.mags[p.weapon] > 0 and a.get("guard05", 0.0) > g.stage_time: reload27 = false
 	g.take_input(id, Vector2(dir.x, dir.z), az, el, not target and pos.distance_to(dest) > 9 and not holding, false, shoot, reload27)
+	if shoot and target: g.armas.bot(id, p, a, best)
 func surface(q):
 	if g.maps25.current: return g.maps25.surface(q)
 	if absf(q.z) > 19 and absf(q.z) < 25 and absf(q.x) > 46 and absf(q.x) < 68 and q.y > 0.2: return "wood"
@@ -808,6 +817,7 @@ func kill(attacker, victim, weapon, critical):
 	downs[victim.slot] += 1
 	if enabled:
 		g.war.credit(attacker, victim, critical)
+		if g.carrera.on: g.carrera.baja(attacker, victim, weapon == "Filo")
 		if g.rival.on:
 			g.rival.down(attacker, victim)
 		g.squad.down(attacker, victim, weapon, critical)

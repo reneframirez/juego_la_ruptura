@@ -102,7 +102,7 @@ func relay(n):
 		relay_at[n] = g.stage_time + 20.0
 		award(n, 24)
 func kill(a, b):
-	if not ready or g.team[a.slot] == g.team[b.slot]: return
+	if not ready or g.carrera.on or g.team[a.slot] == g.team[b.slot]: return
 	var defending = g.duel.flag.rules and g.duel.flag.carrier[g.team[a.slot]] == b.slot
 	var important = defending or g.golpe.owner == b.slot or g.duel.runner == b.slot
 	award(a.slot, 54 if important else 32)
@@ -116,6 +116,7 @@ func use_bonus(n):
 	spare[n] = 0
 	return true
 func request(id, p, k):
+	if g.carrera.on: return
 	if not ready or not g.sala.active or not g.duel.is_live() or p.dead > 0 or g.mode == "client" or k < 0 or k > 3: return
 	var n = p.slot
 	var f = g.team[n]
@@ -195,7 +196,7 @@ func preferred(f):
 func draw(p, dt):
 	if not ready: return
 	var u = g.ui
-	var visible = g.duel.is_live() and p.dead <= 0 and not (u.pause.visible or u.tab.visible or u.plano.visible or g.sala.menu.table.visible)
+	var visible = not g.carrera.on and g.duel.is_live() and p.dead <= 0 and not (u.pause.visible or u.tab.visible or u.plano.visible or g.sala.menu.table.visible)
 	bar.visible = visible
 	delta_ui -= dt
 	if delta_ui > 0.0: return

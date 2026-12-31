@@ -27,6 +27,7 @@ func objective01(n):
 		0: return g.rival.objects[n] * 2 + mini(3, g.golpe.baton[n]) + g.rival.assists[n]
 		1: return g.rival.objects[n] * 2 + g.rival.assists[n]
 		2: return g.war.headshots[n]
+		4: return g.carrera.nivel[n] if n < g.carrera.nivel.size() else 0
 		_: return g.duel.flag.caps[n] * 3 + g.duel.flag.saves[n] + mini(3, g.squad.relays[n]) + g.duel.flag.assists[n]
 func mvp01():
 	var highest = -1
@@ -243,7 +244,7 @@ func log24(p, won, count):
 	if g.rival.on: mode = "Rivalidad"
 	var xp = 70 + p.kills * 6 + count * 15 + int(won) * 40
 	if g.sala.active:
-		mode = ["Maletín", "Sabotaje", "Equipos", "Bandera"][g.sala.kind]
+		mode = ["Maletín", "Sabotaje", "Equipos", "Bandera", "Carrera"][g.sala.kind]
 		xp += award01(p, won)
 	if f.rules: xp += f.caps[i] * 40 + g.squad.relays[i] * 15
 	elif g.last24.active: xp += g.last24.revived[i] * 15

@@ -39,7 +39,7 @@ func setup(g):
 	for child in menu.get_children():
 		if child is Label:
 			if child.text.begins_with("Campo"): child.text = "Campaña    /    Diez capítulos"
-			if child.text.begins_with("ESTACIÓN") or child.text.contains("0.7"): child.text = "E C O S   D E   L A   R U P T U R A    /    0 . 7"
+			if child.text.begins_with("ESTACIÓN") or child.text.contains("0.7"): child.text = "E C O S   D E   L A   R U P T U R A    /    0 . 7 . 1"
 		if child is Button and child.text == "Volver a campaña":
 			child.text = "Armas y guerra"
 			for c in child.pressed.get_connections(): child.pressed.disconnect(c.callable)

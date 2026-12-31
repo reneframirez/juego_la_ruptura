@@ -35,6 +35,18 @@ func start(game, arg):
 	if arg == "qa07-lan-host" or arg == "qa07-lan-cliente":
 		await lan(arg == "qa07-lan-host")
 		return
+	if arg == "qa07-carr-host" or arg == "qa07-carr-cliente":
+		await lan_carrera(arg == "qa07-carr-host")
+		return
+	if arg == "qa07-armas":
+		await armas()
+		return
+	if arg.begins_with("qa07-carrera"):
+		await carrera(int(arg.right(1)))
+		return
+	if arg == "qa07-vista":
+		await vista()
+		return
 	if arg.begins_with("qa07-fotos"):
 		await fotos(int(arg.right(1)))
 		return
@@ -285,3 +297,184 @@ func lan(anfitrion):
 		assert_ok(g.sala.active and g.mode == "client", "Sigue conectado")
 	print("RESULTADO07 lan ", "anfitrion" if anfitrion else "invitado", " fallos=", failures)
 	get_tree().quit(1 if failures else 0)
+
+func cerrar(nombre):
+	print("RESULTADO07 ", nombre, " fallos=", failures)
+	get_tree().quit(1 if failures else 0)
+func sala(tipo, mapa, bots, nivel = 1):
+	g.sala.map = mapa; g.sala.kind = tipo; g.sala.bots = bots; g.sala.skill = nivel
+	g.sala.host("", false)
+	g.sala.start()
+	await cargar()
+	g.timer = 0.04
+	while not g.duel.is_live(): await get_tree().process_frame
+	p = g.peers[1]
+func armas():
+	seed(77)
+	g.quality.limit = 0
+	await sala(2, 6, 1)
+	g.set_physics_process(false); g.set_process(false)
+	var a = g.armas
+	var o = null
+	for x in g.peers.values(): if x != p: o = x
+	caja(Vector3(0, ALTO - 0.5, 0), Vector3(90, 1, 90))
+	await pasos(2)
+	# Papel de cada arma: tiempo para derribar a 150 de salud
+	var claves = []
+	for w in 11:
+		var fila = []
+		for d in [6.0, 18.0, 35.0]:
+			var golpe = a.dano(w, d, false) * (9 if w == 2 else (11 if w == 7 else 1))
+			fila.append((ceili(150.0 / golpe) - 1) * g.PERIOD[w])
+		claves.append(fila)
+		print("ARMA07 %-12s cerca %.2f  medio %.2f  lejos %.2f s  corriendo %.4f" % [g.TYPE[w], fila[0], fila[1], fila[2], a.CORRER[w]])
+	assert_ok(claves[3][0] < claves[1][0] and claves[1][2] < claves[3][2], "Subfusil gana de cerca y fusil de lejos")
+	assert_ok(claves[9][0] < 0.5 and claves[6][2] <= 0.48, "Silenciado y semiauto ya son utiles")
+	# Disparos especiales con dano real
+	var arma = func(w):
+		poner(Vector3(0, ALTO + 0.02, 20)); a.reiniciar(p)
+		p.weapon = w; p.mags = g.CAP.duplicate(); p.load = 0.0; p.delay = 0.0; p.heat = 0.0
+		p.unlock = 2047
+		o.body.position = Vector3(0, ALTO + 0.02, 0); o.hp = 150; o.dead = 0.0; o.protect = 0.0; o.low = false; g.stance(o, false)
+		o.body.collision_layer = 8
+	arma.call(2); p.pitch = -0.02
+	await pasos(2)
+	assert_ok(a.lanzar(1, p) and o.hp <= 60 and o.hp > 0 and p.mags[2] == 4, "Bala unica a 20 m  salud %d  balas %d" % [o.hp, p.mags[2]])
+	assert_ok(not a.lanzar(1, p), "Especial con recarga")
+	arma.call(7); p.pitch = -1.2; p.weapon = 7
+	await pasos(2)
+	assert_ok(a.lanzar(1, p) and p.body.velocity.y > 9.0 and p.mags[7] == 0, "Impulso hacia arriba  vy=%.1f" % p.body.velocity.y)
+	var top = [0.0]
+	await pasos(40, func(_i): top[0] = maxf(top[0], p.body.position.y - ALTO))
+	assert_ok(top[0] > 2.0 and top[0] < 4.5, "Altura del impulso %.2f m" % top[0])
+	arma.call(8); o.body.position.z = 14; p.pitch = -0.06; o.hp = 9999
+	await pasos(2)
+	assert_ok(a.lanzar(1, p), "Abanico aceptado")
+	for i in 40:
+		await get_tree().physics_frame
+		p.delay -= DT; a.avanzar(1, p)
+	assert_ok(p.mags[8] == 4 and p.esp_cola == 0 and o.hp < 9999 - 140, "Abanico: 4 tiros, dano %d" % (9999 - o.hp))
+	arma.call(1)
+	assert_ok(not a.lanzar(1, p), "Fusil sin especial")
+	# Punteria corriendo: el 90 % de los tiros de subfusil a 12 m debe seguir siendo util
+	var medir = func(w, dist):
+		var dentro = 0
+		for i in 60:
+			arma.call(w); p.report_id = i * 7; o.body.position = Vector3(0, ALTO + 0.02, 20 - dist); o.hp = 9999; p.pitch = atan2(-0.35, dist)
+			p.body.velocity = Vector3(8, 0, 0)
+			g.fire_weapon(1, p, false)
+			if o.hp < 9999: dentro += 1
+		return dentro * 100 / 60
+	await pasos(2)
+	var s9 = medir.call(3, 12.0); var f9 = medir.call(1, 12.0); var c9 = medir.call(10, 25.0)
+	assert_ok(s9 >= 90 and f9 >= 80 and c9 < 70, "Aciertos corriendo: subfusil %d, fusil %d, cerrojo a 25 m %d por ciento" % [s9, f9, c9])
+	cerrar("armas")
+func carrera(mapa):
+	seed(500 + mapa)
+	g.quality.limit = 0
+	await sala(4, mapa, 7, 2)
+	var c = g.carrera
+	assert_ok(c.on and g.war.rule == 7, "Modo activo")
+	assert_ok(g.peers.size() == 8, "Ocho jugadores")
+	var ok = true
+	for o in g.peers.values(): if o.weapon != c.ORDEN[0] or o.unlock != 1 << c.ORDEN[0]: ok = false
+	assert_ok(ok, "Todos empiezan con el subfusil")
+	var pos = g.peers.values().map(func(o): return o.body.position)
+	var junto = 999.0
+	for i in 8:
+		for j in i: junto = minf(junto, pos[i].distance_to(pos[j]))
+	assert_ok(junto > 6.0, "Aparecen separados  %.1f m" % junto)
+	assert_ok(g.war.enemy(0, 2) and g.war.enemy(0, 1), "Todos son rivales")
+	p.protect = 9999.0
+	var t0 = g.timer
+	var real = Time.get_ticks_msec()
+	var mal = [0]
+	while g.duel.is_live() and Time.get_ticks_msec() - real < 38000:
+		await get_tree().physics_frame
+		for o in g.peers.values():
+			if o.dead <= 0 and o.slot != p.slot and o.age < 1.0 and c.nivel[o.slot] < 11 and o.weapon != c.arma(o.slot): mal[0] += 1
+	print("CARRERA07 mapa ", mapa, " juego ", roundi(t0 - g.timer), " s  niveles ", c.nivel, "  especiales de bots ", g.armas.usos_bot, "  bajas ", g.peers.values().map(func(o): return o.kills))
+	assert_ok(mal[0] < 120, "Arma correcta en cada nivel (%d)" % mal[0])
+	assert_ok(c.nivel.max() >= 2, "Los bots progresan")
+	if g.duel.is_live():
+		# Filo: sube a uno y baja al otro. Luego la ultima baja gana
+		var r = null
+		for o in g.peers.values(): if o != p and o.dead <= 0: r = o
+		c.nivel[p.slot] = 9; c.nivel[r.slot] = 4; c.dar(p)
+		g.duel.kill(p, r, "Filo", false)
+		assert_ok(c.nivel[p.slot] == 10 and c.nivel[r.slot] == 3 and p.weapon == 0, "El filo sube y hace retroceder; llega a la pistola")
+		g.duel.kill(p, r, "Pistola", false)
+		await delay(0.2)
+		assert_ok(g.duel.phase == g.duel.FINAL and g.war.winner == p.slot and g.war.won(p.slot), "Completar las 11 gana la partida")
+	else: assert_ok(g.war.winner >= 0 and c.nivel[g.war.winner] == 11, "Gano un bot")
+	await delay(0.6)
+	cerrar("carrera%d" % mapa)
+
+func lan_carrera(anfitrion):
+	if anfitrion:
+		g.sala.map = 6; g.sala.kind = 4; g.sala.cap = 4; g.sala.bots = 2; g.sala.skill = 1
+		g.sala.host("", false)
+		assert_ok(await esperar(func(): return g.roster.keys().any(func(k): return k > 1), 25), "Entra el invitado")
+		await delay(0.6)
+		g.sala.start()
+	else:
+		await delay(2.0)
+		g.sala.join("127.0.0.1", "")
+	assert_ok(await esperar(func(): return g.phase == 5 and not g.busy and not g.pending and g.peers.size() >= 4 and g.duel.enabled, 30), "Partida cargada  jugadores %s  bots %d  plazas %d  ia %d" % [str(g.peers.keys()), g.sala.bots, g.sala.cap, g.sala.count_ai()])
+	if anfitrion: g.timer = 0.04
+	assert_ok(await esperar(func(): return g.duel.is_live(), 12), "Partida en vivo")
+	var c = g.carrera
+	assert_ok(c.on and g.war.enemy(0, 1), "Carrera activa en esta copia")
+	if anfitrion:
+		var inv = null; var bot07 = null
+		for k in g.peers:
+			g.peers[k].protect = 9999.0
+			if k > 1: inv = g.peers[k]
+			if k < 0: bot07 = g.peers[k]
+		await delay(1.0)
+		# Cuatro bajas: el invitado llega a la escopeta (nivel 5)
+		for i in 4: g.duel.kill(inv, bot07, "Prueba", false)
+		assert_ok(c.nivel[inv.slot] == 4 and inv.weapon == 2, "Invitado con escopeta en el anfitrion")
+		inv.protect = 9999.0
+		assert_ok(await esperar(func(): return inv.esp_listo > g.stage_time, 8), "Llega el disparo especial del invitado")
+		assert_ok(inv.mags[2] == 4, "Gasta dos cartuchos  %d" % inv.mags[2])
+		await delay(1.2)
+		c.nivel[inv.slot] = 10; c.dar(inv)
+		g.duel.kill(inv, bot07, "Pistola", false)
+		assert_ok(await esperar(func(): return g.duel.phase == g.duel.FINAL, 3), "Fin de la partida")
+		await delay(2.0)
+	else:
+		p = g.peers[g.local_id]
+		assert_ok(await esperar(func(): return p.weapon == 2 and c.nivel[p.slot] == 4, 8), "Recibe la escopeta y su nivel")
+		await delay(0.5)
+		push_key(KEY_Q, true); push_key(KEY_Q, false)
+		assert_ok(await esperar(func(): return p.esp_listo > g.stage_time + 1.0 and p.mags[2] == 4, 3), "Especial y recarga replicados  %d" % p.mags[2])
+		assert_ok(await esperar(func(): return g.duel.phase == g.duel.FINAL, 8), "Ve el final")
+		assert_ok(g.war.winner == p.slot and g.war.won(p.slot), "Sabe que gano")
+	print("RESULTADO07 carrera-lan ", "anfitrion" if anfitrion else "invitado", " fallos=", failures)
+	get_tree().quit(1 if failures else 0)
+func vista():
+	seed(3)
+	g.quality.limit = 0
+	g.sala.menu.open()
+	g.sala.kind = 4
+	g.sala.menu.config05.refresh()
+	await delay(0.4)
+	await foto("modos")
+	await sala(4, 6, 7, 2)
+	p.protect = 9999.0
+	await delay(0.8)
+	var c = g.carrera
+	for i in 4: c.baja(p, g.peers.values()[1], false)
+	for o in g.peers.values(): if o != p: c.nivel[o.slot] = o.slot
+	await delay(0.7)
+	await foto("carrera")
+	push_key(KEY_TAB, true)
+	await delay(0.6)
+	await foto("tabla")
+	push_key(KEY_TAB, false)
+	c.nivel[p.slot] = 10; c.dar(p)
+	g.duel.kill(p, g.peers.values()[1], "Pistola", false)
+	await delay(1.2)
+	await foto("final")
+	get_tree().quit()

@@ -3,7 +3,7 @@ extends Node
 const PORT = 24587
 const NICKS = ["Lince", "Nube", "Rayo", "Cobre", "Roca", "Faro", "Puma", "Huella", "Águila", "Delta"]
 const LEVEL = ["Fácil", "Normal", "Difícil", "Élite"]
-const MODES = ["Golpe y fuga", "Sabotaje", "Duelo por equipos", "Captura la bandera"]
+const MODES = ["Golpe y fuga", "Sabotaje", "Duelo por equipos", "Captura la bandera", "Carrera de armas"]
 const SIDES = ["Equilibrados", "Amigos vs. bots", "Manual"]
 var g
 var squad = preload("res://Brigada01.gd").new()
@@ -131,7 +131,7 @@ func valid():
 	for id in seats_list():
 		both |= 1 << side(id, n)
 		n += 1
-	return both == 3
+	return both == 3 or kind == 4
 func can_join():
 	return g.phase < 0 and humans.size() < cap and (replace or humans.size() + bots < cap)
 func change(k):
@@ -312,7 +312,7 @@ func challenge(id):
 	challenges[id] = nonce
 	g.multiplayer.send_auth(id, nonce)
 func proof(data, role):
-	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256, ("LR07-E1|" + secret).to_utf8_buffer(), role.to_utf8_buffer() + data)
+	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256, ("LR07-E2|" + secret).to_utf8_buffer(), role.to_utf8_buffer() + data)
 func authenticate(id, data):
 	if g.mode == "host":
 		if data.size() != 56 or not challenges.has(id): return
@@ -337,7 +337,7 @@ func authenticate(id, data):
 			approved = true
 			g.multiplayer.complete_auth(1)
 		else:
-			fail_text = "Sala llena o en partida." if data == "LLENA".to_utf8_buffer() else "Clave incorrecta o edición distinta. Usen 0.7."
+			fail_text = "Sala llena o en partida." if data == "LLENA".to_utf8_buffer() else "Clave incorrecta o edición distinta. Usen 0.7.1."
 			call_deferred("failed", fail_text)
 func rejected(id):
 	challenges.erase(id)
@@ -462,7 +462,8 @@ func start():
 	launch61()
 func launch61():
 	rebuild()
-	g.war.prepare([0, 0, 4, 1][kind])
+	g.war.prepare([0, 0, 4, 1, 7][kind])
+	if kind == 4: g.carrera.empezar(true)
 	g.war.skills = g.fill01(0)
 	g.war.totals = g.fill01(0)
 	g.team = g.fill01(-1)
@@ -476,7 +477,7 @@ func launch61():
 	g.rival.on = kind in [0, 1]
 	g.war.health = 150
 	g.war.power = 1.0
-	g.war.duration = 360 if kind == 3 else 180
+	g.war.duration = 360 if kind in [3, 4] else 180
 	g.war.capture_goal = 3 if kind == 3 else 1
 	g.golpe.configure(kind == 0)
 	g.liga.fast = kind in [0, 1]
@@ -527,11 +528,13 @@ func lobby(why = ""):
 		g.record23.complete()
 		var marks = g.duel.flag.scores() if kind == 3 else g.points
 		last_result = "Último mapa   /   %s     ·     Arca %d  –  %d Ruptura" % [g.maps25.NAMES[map], int(marks[0]), int(marks[1])]
+		if kind == 4: last_result = "Último mapa   /   %s     ·     Ganó %s" % [g.maps25.NAMES[map], g.NAMES[g.war.winner] if g.war.winner >= 0 else "nadie"]
 	vacancies.clear()
 	back()
 	rebuild()
 	refresh()
 func home(n):
+	if g.carrera.on: return g.carrera.inicio(n)
 	if not spawns.is_empty(): return spawns.get(n, Vector3.ZERO)
 	for k in (seats_at_start if seats_at_start > 0 else total()):
 		var f = g.team[k]

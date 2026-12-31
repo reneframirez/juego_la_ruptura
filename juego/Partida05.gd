@@ -4,7 +4,8 @@ const RULES = [
 	["Lleva el maletín a una salida.", "90 s   /   Gana 3 rondas"],
 	["Planta o desactiva la carga en A o B.", "75 s   /   Gana 3 rondas"],
 	["Suma bajas con tu equipo. Reapareces en 4 s.", "20 bajas   /   3 min"],
-	["Roba la bandera y vuelve a tu base.", "3 capturas   /   6 min"]]
+	["Roba la bandera y vuelve a tu base.", "3 capturas   /   6 min"],
+	["Individual. Cada baja te cambia el arma.", "11 armas   /   6 min"]]
 const ACCENT = "7af1d7"
 const WHITE = "fff6e6"
 var m
@@ -65,12 +66,12 @@ func setup(owner):
 	c.condensed(p, "COMPETITIVO", 63, 11, 400, 58, 38, WHITE)
 	section(p, "01", "Modo de juego", 44, 98)
 	section(p, "02", "Mapa", 484, 98)
-	for k in 4:
-		var b = btn(p, "", 44, 138 + 75 * k, 416, 67, choose.bind(k))
-		var st = c.panel(b, 0, 0, 4, 67, ACCENT)
-		var top = c.text(b, s.MODES[k], 19, 4, 343, 32, 20, WHITE, true)
-		var sub = c.text(b, RULES[k][0], 19, 34, 396, 26, 15, "c9e1e6")
-		var badge = c.text(b, "✓", 364, 7, 43, 27, 20, ACCENT, true, 1)
+	for k in s.MODES.size():
+		var b = btn(p, "", 44, 136 + 61 * k, 416, 56, choose.bind(k))
+		var st = c.panel(b, 0, 0, 4, 56, ACCENT)
+		var top = c.text(b, s.MODES[k], 19, 1, 343, 30, 19, WHITE, true)
+		var sub = c.text(b, RULES[k][0], 19, 28, 396, 25, 15, "c9e1e6")
+		var badge = c.text(b, "✓", 364, 4, 43, 27, 20, ACCENT, true, 1)
 		cards.append([b, st, top, sub, badge])
 		m.choices.append(b)
 	for k in 7:
@@ -119,7 +120,7 @@ func setup(owner):
 	btn(j, "Pegar", 435, 36, 159, 49, m.paste)
 	c.text(j, "Clave de la sala", 0, 101, 594, 27, 17, WHITE, true)
 	m.pw = m.edit(j, 0, 135, 594, "Opcional en LAN", true)
-	c.text(j, "Pídele el código o la IP a quien creó la partida.\nTodos deben tener la edición 0.7.", 0, 197, 588, 60, 16, "c2dbe6")
+	c.text(j, "Pídele el código o la IP a quien creó la partida.\nTodos deben tener la edición 0.7.1.", 0, 197, 588, 60, 16, "c2dbe6")
 	mark(btn(j, "Unirme a la sala", 0, 288, 594, 54, m.join, 18), true)
 	m.pw.text_submitted.connect(func(_x): m.join())
 	var h = c.panel(base, 34, 93, 594, 354, "112a39")
@@ -239,12 +240,13 @@ func refresh():
 	limit_text.text = str(info[4])
 	cap_less.disabled = info[4] <= maxi(2, humans)
 	cap_more.disabled = info[4] >= 10
-	for i in 4:
+	for i in cards.size():
 		var a = cards[i]
 		var on = i == k
 		a[0].get_theme_stylebox("normal").bg_color = Color("174741" if on else "112a39")
 		a[1].visible = on; a[2].add_theme_color_override("font_color", Color(ACCENT if on else WHITE))
 		a[4].visible = on
+		if i >= levels.size(): continue
 		mark(levels[i], i + 1 == difficulty and bots > 0)
 		levels[i].disabled = bots == 0
 	for i in 7:

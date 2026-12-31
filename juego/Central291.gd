@@ -118,7 +118,7 @@ func setup(game):
 		var slash = panel(base, 60 + 9 * j, 31 + (2 - j) * 5, 5, 21 + j * 5, "ffbe6f")
 		slash.rotation = 0.38
 	condensed(base, "LA RUPTURA", 96, 19, 248, 52, 31, "faf7e9")
-	text(base, "0.7", 263, 25, 65, 42, 14, "e4be86", true)
+	text(base, "0.7.1", 263, 25, 65, 42, 14, "e4be86", true)
 	panel(base, 54, 88, 1172, 1, "cee3df42")
 	alias_name = button(base, "Mi perfil", 685, 24, 179, 43, open_profile)
 	button(base, "LAN cooperativa", 873, 24, 164, 43, open_lan)
@@ -230,7 +230,7 @@ func secondary_action():
 	if mode == 2: g.war.training()
 func open_lan():
 	if g.mode != "menu": return
-	u.status.text = "Todos deben usar 0.7."
+	u.status.text = "Todos deben usar 0.7.1."
 	lan.show()
 	u.address.grab_focus()
 	u.address.select_all()
@@ -239,7 +239,7 @@ func make_lan():
 	lan.mouse_filter = Control.MOUSE_FILTER_STOP
 	var b = panel(lan, 335, 160, 610, 394, "0c2029")
 	panel(b, 0, 0, 610, 3, "84dad8")
-	text(b, "RED LOCAL     /     0.7", 41, 29, 450, 38, 15, "83dbd9", true)
+	text(b, "RED LOCAL     /     0.7.1", 41, 29, 450, 38, 15, "83dbd9", true)
 	condensed(b, "Unirme a la patrulla", 39, 66, 511, 65, 45, "fff7ee")
 	text(b, "Escribe la IPv4 de la sala o usa la última y pulsa Enter.", 41, 132, 540, 38, 16, "bed5d6")
 	relocate(u.address, b, 41, 200, 330, 52)
@@ -319,7 +319,7 @@ func make_profile():
 	profile.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel(profile, 54, 93, 1172, 1, "45626a")
 	condensed(profile, "MI BRIGADA", 54, 17, 520, 65, 42, "f1f4eb")
-	text(profile, "IDENTIDAD     /     0.7", 329, 30, 414, 44, 15, "ffcd8a", true)
+	text(profile, "IDENTIDAD     /     0.7.1", 329, 30, 414, 44, 15, "ffcd8a", true)
 	button(profile, "Volver", 1085, 25, 141, 43, close_profile)
 	var r = g.record23
 	text(profile, "NOMBRE", 56, 118, 366, 32, 14, "93cecf", true)
