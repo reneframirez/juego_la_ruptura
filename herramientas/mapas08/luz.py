@@ -51,7 +51,7 @@ def hornea(que, n):
     me.normals_split_custom_set_from_vertices(g2b(nn).tolist())
     o = bpy.data.objects.new('o', me); sc.collection.objects.link(o); img = bpy.data.images.new('b', LADO, LADO, float_buffer=True, alpha=False)
     m = bpy.data.materials.new('m'); nt = m.node_tree; nt.nodes.clear(); N = lambda t, **k: nt.nodes.new(t); s = N('ShaderNodeOutputMaterial'); at = N('ShaderNodeAttribute'); at.attribute_name = 'Col'; ae = N('ShaderNodeAttribute'); ae.attribute_name = 'Emi'
-    b = N('ShaderNodeBsdfDiffuse'); e = N('ShaderNodeEmission'); q = N('ShaderNodeAddShader'); nt.links.new(at.outputs['Color'], b.inputs['Color']); nt.links.new(ae.outputs['Color'], e.inputs['Color']); e.inputs['Strength'].default_value = C['neon'] if que == 'todo' else 0.
+    b = N('ShaderNodeBsdfDiffuse'); e = e_neon = N('ShaderNodeEmission'); q = N('ShaderNodeAddShader'); nt.links.new(at.outputs['Color'], b.inputs['Color']); nt.links.new(ae.outputs['Color'], e.inputs['Color']); e.inputs['Strength'].default_value = C['neon'] if que == 'todo' else 0.
     nt.links.new(b.outputs[0], q.inputs[0]); nt.links.new(e.outputs[0], q.inputs[1]); nt.links.new(q.outputs[0], s.inputs['Surface']); t = N('ShaderNodeTexImage'); t.image = img; nt.nodes.active = t; me.materials.append(m)
     w = bpy.data.worlds.new('w'); sc.world = w
     if que == 'todo' and C['cielo'] and not C['hdr']: w.node_tree.nodes['Background'].inputs['Color'].default_value = (.5, .85, 1, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = C['cielo']
@@ -68,6 +68,16 @@ def hornea(que, n):
                 n0 = max(1, round(lx / 14)); a = bpy.data.lights.new('a', 'AREA'); a.shape = 'RECTANGLE'; a.size = lx / n0 * .8; a.size_y = lz; a.color = co; a.energy = L * math.pi * a.size * lz; b = bpy.data.objects.new('a', a); b.location = (x - lx / 2 + (k + .5) * lx / n0, -z, y); sc.collection.objects.link(b)
     sc.render.engine = 'CYCLES'; sc.cycles.samples = n; sc.cycles.max_bounces = 4 if que == 'todo' else 0; sc.cycles.diffuse_bounces = sc.cycles.max_bounces; sc.cycles.use_adaptive_sampling = que == 'todo'; sc.cycles.adaptive_threshold = .06; sc.cycles.sample_clamp_indirect = 4; sc.render.threads_mode = 'FIXED'; sc.render.threads = 4
     bpy.context.view_layer.objects.active = o; o.select_set(True); sc.render.bake.margin = 2; t0 = time.time()
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'} if que == 'todo' else {'DIRECT'}, margin=2)
-    a = np.empty(LADO * LADO * 4, np.float32); img.pixels.foreach_get(a); np.save(S + 'ocaso/luz_%s.npy' % que, a.reshape(LADO, LADO, 4)[::-1, :, :3].astype(np.float16)); print(que, 'horneado', round(time.time() - t0), 's media', a.reshape(-1, 4)[:, :3].mean(0))
+    leer = lambda: (img.pixels.foreach_get(a), a.reshape(LADO, LADO, 4)[::-1, :, :3].copy())[1]
+    a = np.empty(LADO * LADO * 4, np.float32); suma = 0
+    pasadas = [('luces', n * 3), ('neon', n * 5)] if que == 'todo' and C.get('luces') else [('', n)]     # con muchas luminarias se hornean aparte del neon: juntas se reparten las muestras y sale ruido
+    fuerza = e_neon.inputs['Strength'].default_value; bg = w.node_tree.nodes['Background'].inputs['Strength']; f0 = bg.default_value
+    for paso, mu in pasadas:
+        sc.cycles.samples = mu
+        if paso: sc.cycles.use_adaptive_sampling = False; sc.cycles.sample_clamp_indirect = 6.; sc.cycles.sample_clamp_direct = 12.
+        e_neon.inputs['Strength'].default_value = 0 if paso == 'luces' else fuerza; bg.default_value = 0 if paso == 'neon' else f0
+        for q in sc.objects:
+            if q.type == 'LIGHT' and paso: q.hide_render = paso == 'neon'
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'} if que == 'todo' else {'DIRECT'}, margin=2); suma = suma + leer()
+    a = np.concatenate([suma, np.ones((LADO, LADO, 1), np.float32)], 2)[::-1].ravel(); np.save(S + 'ocaso/luz_%s.npy' % que, a.reshape(LADO, LADO, 4)[::-1, :, :3].astype(np.float16)); print(que, 'horneado', round(time.time() - t0), 's media', a.reshape(-1, 4)[:, :3].mean(0))
 if __name__ == '__main__': carta() if sys.argv[1] == 'carta' else hornea(sys.argv[1], int(sys.argv[2]))

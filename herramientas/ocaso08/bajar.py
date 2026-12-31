@@ -11,4 +11,5 @@ def tex(x):
 def cielo(x):
     j = json.loads(curl('https://api.polyhaven.com/files/' + x)); curl(j['hdri']['4k']['hdr']['url'], '-o', S + f'hdr/{x}_4k.hdr')
 T = 'castle_wall_slates rock_face_03 rock_tile_floor_02 blue_metal_plate concrete_wall_008 clay_roof_tiles_02 weathered_brown_planks rock_wall_08 metal_plate brown_leather'.split()
-with cf.ThreadPoolExecutor(8) as p: list(p.map(tex, T)); p.submit(cielo, 'the_sky_is_on_fire').result()
+T += 'box_profile_metal_sheet asphalt_02 painted_plaster_wall long_white_tiles forest_ground_04 leafy_grass american_walnut_veneer'.split()   # mapas08 y armas
+with cf.ThreadPoolExecutor(8) as p: list(p.map(tex, T)); list(p.map(cielo, 'the_sky_is_on_fire industrial_sunset_puresky kloppenheim_06_puresky belfast_sunset_puresky quarry_04_puresky table_mountain_1_puresky'.split()))

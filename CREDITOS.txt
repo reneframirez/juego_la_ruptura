@@ -211,3 +211,10 @@ Recursos de Poly Haven (https://polyhaven.com), licencia CC0, recortados y retoc
 Cielo: the_sky_is_on_fire.
 Texturas: blue_metal_plate, brown_leather, castle_wall_slates, clay_roof_tiles_02, concrete_wall_008, metal_plate, rock_face_03, rock_tile_floor_02, rock_wall_08, weathered_brown_planks.
 La geometría del mapa, el fusil, las manos, el núcleo, el humo y el fuego se hicieron para LA RUPTURA. La luz se calculó con Blender Cycles.
+
+
+Edición 0.9  /  Todo el juego
+Recursos de Poly Haven (https://polyhaven.com), licencia CC0, recortados y retocados:
+Cielos: industrial_sunset_puresky, kloppenheim_06_puresky, belfast_sunset_puresky, quarry_04_puresky, table_mountain_1_puresky.
+Texturas: american_walnut_veneer, asphalt_02, box_profile_metal_sheet, forest_ground_04, leafy_grass, long_white_tiles, painted_plaster_wall, además de las de la 0.8.
+Las diez armas nuevas, la ropa y el equipo de los personajes y la luz de los seis mapas se hicieron para LA RUPTURA sobre los modelos ya acreditados. La luz se calculó con Blender Cycles.

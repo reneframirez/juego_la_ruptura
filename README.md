@@ -15,6 +15,8 @@ La 0.7.2 renueva los gráficos de supervivencia y Valparaíso y los efectos de d
 
 La 0.8 de prueba rehace «El puente del ocaso» con luz horneada, y trae fusil y manos nuevos (`NOVEDADES_0.8.txt`). Se genera con `herramientas/ocaso08/`, con la variable `OCASO` apuntando a una carpeta de trabajo vacía y en este orden: `bajar.py`, `obra.py`, `luz.py carta`, `luz.py sol 20`, `luz.py todo 32`, `cielo.py`, `fusil.py`, `fusil_luz.py`, `sale.py malla luz tex manchas fusil` y `arma.gd`. Usan Blender como módulo de Python (`bpy`). Capturas: `qa07-ocaso1` y `qa07-manos0`.
 
+La 0.9 lleva ese estilo al resto (`NOVEDADES_0.9.txt`). Primero `ocaso08/bajar.py` y `mapas08/sale.py tex` (15 capas) y `ocaso08/arma.gd tex`. Después, por mapa y con `herramientas/mapas08/` (variables `MAPAS` y `VOLCADO`): volcar la geometría con `qa07-volcar<n>`, `config.py`, `viste.py <n>` (Valparaíso: `valpo.py viste`), `luz.py carta|sol|todo`, `cielos.py`, `sale.py malla luz` y `ocaso08/arma.gd` con `mapa=<n>`. Armas: `ocaso08/armas.py`, `armas_luz.py`, `sale.py armas pulido`. Personajes: `ocaso08/gente.gd saca`, `gente.py`, `gente.gd arma` y `gente.gd armas`. Capturas: `qa07-mapa<mapa><calidad>`, `qa07-gente<mapa>`, `qa07-camp<etapa>` y `qa07-manos0|1`.
+
 - Pruebas: `godot --headless --fixed-fps 60 --path juego -- <prueba>`, con `qa07-mov`, `qa07-armas`, `qa07-gancho0` a `6` y `qa07-carrera0` a `6` (un mapa cada una).
 - Capturas: `qa07-valle1` y `qa07-valpo1` (el número es la calidad, de 0 a 4). Con `mide` al final miden el tiempo por cuadro.
 - LAN: dos copias con `qa07-lan-host` y `qa07-lan-cliente`, o `qa07-carr-host` y `qa07-carr-cliente`.

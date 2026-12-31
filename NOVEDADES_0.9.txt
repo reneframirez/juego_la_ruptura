@@ -1,0 +1,29 @@
+﻿LA RUPTURA 0.9    /    TODO EL JUEGO CON EL ESTILO NUEVO
+
+LOS SEIS MAPAS QUE FALTABAN
+- Luz calculada de antemano, como en El puente del ocaso: sombras suaves,
+  rebotes y neón que ilumina lo que tiene cerca.
+- Metal, piedra, madera, baldosas y asfalto con relieve y bordes gastados.
+- Un cielo propio para cada mapa al aire libre y charcos en el puerto y la ciudad.
+- Valparaíso mantiene sus cerros, murales y ascensor, ahora con luz de verdad.
+- El recorrido, las coberturas y los choques son los mismos de siempre.
+
+ARMAS
+- Las otras diez armas también son nuevas, y se ven igual en manos de los demás.
+- El daño, la puntería y los disparos especiales no cambian.
+
+PERSONAJES
+- Ropa con pliegues, equipo oscuro y gastado y sombras donde se juntan las piezas.
+- El color del equipo va en hombreras, visor y luces: celeste o naranja.
+
+CAMPAÑA Y SUPERVIVENCIA
+- Colores más sobrios, niebla y vegetación menos brillante. La geometría es la
+  de antes: no tienen la luz calculada de los mapas competitivos.
+
+QUÉ PROBAR
+1. F7 para ver los FPS. Juega Duelo por equipos en cada mapa, con 5 bots.
+2. Si va lento: F8, Calidad 3D en Mínimo y Ajuste automático en Adaptativo.
+3. ¿En algún mapa cuesta ver a los rivales? ¿Alguno te da menos FPS que el resto?
+
+Conserva la carpeta de la 0.8. En red, todos deben usar la 0.9.
+Lo de las versiones anteriores está en NOVEDADES_0.8.txt.

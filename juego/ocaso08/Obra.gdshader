@@ -13,6 +13,7 @@ uniform vec3 color_sol = vec3(2.1, 1.449, .945);
 uniform float brillo_neon = 2.2;
 uniform vec3 relleno = vec3(.150, .165, .205);
 uniform float charcos = 0.;
+uniform float viveza = 1.;
 uniform vec4 apagones299 = vec4(0.);
 varying vec3 wp;
 varying vec3 wn;
@@ -44,6 +45,7 @@ void fragment(){
 		vec2 pg = abs(n.y) > .7 ? wp.xz : vec2(wp.x + wp.z, wp.y);
 		float g = texture(manchas, pg * .021).r;
 		alb *= .72 + .56 * g;
+		if(viveza < 1.) alb = mix(vec3(dot(alb, vec3(.4, .45, .15))), alb, viveza - .22 * smoothstep(.45, .7, g));
 		vec3 spec = vec3(0.);
 		if(nivel > 0){
 			vec4 r = texture(relieve, vec3(uv, capa == 13 && hierba > .5 ? 14. : float(capa)));

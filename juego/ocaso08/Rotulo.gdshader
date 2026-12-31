@@ -7,14 +7,15 @@ uniform sampler2D manchas : filter_linear_mipmap, repeat_enable;
 uniform vec3 color_sol = vec3(2.1, 1.449, .945);
 uniform float exposicion = 1.12;
 uniform float emite = 0.;
+uniform vec3 relleno = vec3(0.);
 uniform vec4 apagones299 = vec4(0.);
 varying vec3 wp;
 void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
 void fragment(){
 	vec3 t = texture(atlas, UV).rgb;
-	vec4 L = texture(luz, UV2); L *= L;
+	vec4 L = texture(luz, UV2); L *= L; vec3 ind = L.rgb * 4.; ind += relleno * exp(-6. * dot(ind, vec3(.33)));
 	float g = texture(manchas, vec2(wp.x + wp.z, wp.y) * .09).r;
-	vec3 c = mix(vec3(dot(t, vec3(.3, .5, .2))), t, .8) * (.45 + .75 * g) * .72 * (L.rgb * 4. + color_sol * L.a) * exposicion;
+	vec3 c = mix(vec3(dot(t, vec3(.3, .5, .2))), t, .8) * (.45 + .75 * g) * .72 * (ind + color_sol * L.a) * exposicion;
 	float l = max(c.r, max(c.g, c.b));
 	if(l > .5) c *= (.5 + .46 * (1. - exp((.5 - l) * 1.7))) / l;
 	c += t * t * emite;
