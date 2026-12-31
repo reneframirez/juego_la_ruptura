@@ -1,0 +1,27 @@
+﻿LA RUPTURA 0.7.2    /    GRÁFICOS
+
+SUPERVIVENCIA    /    VALLE CERO ABANDONADO
+- La vegetación se comió la ciudad: hiedra en las fachadas, enredaderas que
+  cuelgan, musgo en los techos, maleza y hojas secas sobre el asfalto roto.
+- Autos abandonados, oxidados y cubiertos de musgo. Sirven de cobertura.
+- Cielo con bruma, sol bajo y una ciudad en ruinas en el horizonte.
+- La lluvia, la niebla y la nieve también cambian las plantas y el suelo.
+
+VALPARAÍSO
+- Fachadas de calamina y madera con la pintura gastada, adoquines y asfalto viejo.
+- Murales y rayados propios, cables entre postes, ropa tendida, buganvilias,
+  palmeras, lanchas de colores y gaviotas.
+- El ascensor del cerro ahora sube y baja. Sigue siendo decorado: no se puede usar.
+
+DISPAROS
+- Destello en la boca del arma, chispas en metal, polvo en muros y sangre leve.
+- Las balas que dan en alguien protegido ya no dejan una marca flotando.
+
+QUÉ PROBAR
+1. F7 para ver los FPS. Juega supervivencia de día y Valparaíso con 5 bots.
+2. En gráficas Intel la supervivencia empieza en Mínimo y sube sola si va fluida.
+3. Si va lento: F8, Calidad 3D en Mínimo y Ajuste automático en Adaptativo.
+
+Los gráficos nuevos piden más a tu equipo que los de la 0.7.1. Conserva esa carpeta.
+Todos deben usar la 0.7.2, también en supervivencia, porque cambiaron los obstáculos.
+Lo de las versiones anteriores está en NOVEDADES_0.7.1.txt.

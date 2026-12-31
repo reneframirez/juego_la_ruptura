@@ -11,6 +11,9 @@ Juego de guerra en primera persona. Godot 4.8, renderizador Compatibilidad.
 
 Movimiento, gancho, 60 FPS, armas con disparos especiales y modo Carrera de armas. Detalle en `NOVEDADES_0.7.1.txt`.
 
+La 0.7.2 renueva los gráficos de supervivencia y Valparaíso y los efectos de disparo (`NOVEDADES_0.7.2.txt`, fuentes en `CREDITOS.txt`). Las texturas se generan con `herramientas/verde.py`, `porteno.py` y `efectos.py`.
+
 - Pruebas: `godot --headless --fixed-fps 60 --path juego -- <prueba>`, con `qa07-mov`, `qa07-armas`, `qa07-gancho0` a `6` y `qa07-carrera0` a `6` (un mapa cada una).
+- Capturas: `qa07-valle1` y `qa07-valpo1` (el número es la calidad, de 0 a 4). Con `mide` al final miden el tiempo por cuadro.
 - LAN: dos copias con `qa07-lan-host` y `qa07-lan-cliente`, o `qa07-carr-host` y `qa07-carr-cliente`.
 - Empaquetar: exportar con el preset `Windows` y combinar con el `.pck` de la 0.6.1 usando `herramientas/empaquetar.gd`. El exportador solo no basta, porque no están las imágenes originales, solo las importadas.

@@ -505,6 +505,8 @@ func valle(nivel):
 	g.wild.t.rules[16] = 1
 	for f in MIRADORES:
 		if mide() and not f[0] in ["carretera", "mercado", "bosque"]: continue
+		var clima07 = OS.get_cmdline_user_args().has("clima")
+		if clima07 and not f[0] in ["carretera", "noche"]: continue
 		p.protect = 9999.0
 		p.hp = 100
 		if f[0] == "ocaso": g.wild.elapsed = g.wild.daylight() * 0.96
@@ -517,6 +519,14 @@ func valle(nivel):
 		if mide():
 			if OS.get_cmdline_user_args().has("perfil"): await perfil_valle(); get_tree().quit(); return
 			await medir(f[0]); continue
+		if clima07:
+			for c in [[2, "lluvia"], [3, "tormenta"], [4, "niebla"], [5, "nieve"]] if f[0] != "noche" else [[0, "clara"], [2, "lluvia"]]:
+				g.wild.t.rules[16] = c[0] + 1
+				g.wild.world.biome.ice = 1.0 if c[0] == 5 else 0.0
+				g.wild.world.biome.wet = 1.0 if c[0] in [2, 3] else 0.0
+				await delay(2.5)
+				await foto("%s_%s%d" % [f[0], c[1], nivel])
+			continue
 		await foto("%s%d" % [f[0], nivel])
 		print("FOTO carga %s  dibujos %d  triangulos %d k" % [f[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	get_tree().quit()
@@ -580,6 +590,9 @@ func valpo(nivel):
 			for m in g.arena.find_children("*", "MeshInstance3D", true, false):
 				if m.is_visible_in_tree() and m.global_position.distance_to(g.cam.global_position) < 3.0 and not g.cam.is_ancestor_of(m): print("CERCA ", m.get_path(), " ", m.mesh.get_class(), " ", m.global_position - g.cam.global_position, " ", m.get_aabb().size * m.global_basis.get_scale())
 		print("FOTO carga ", f[0], "  dibujos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), "  triangulos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, " k  en ", p.body.position)
+		if OS.get_cmdline_user_args().has("apagon"):
+			var b07 = g.arena.puente
+			for m07 in [b07.material, b07.ornamento04]: m07.set_shader_parameter("apagones299", Vector4(g.duel.SITES[0].z, g.duel.SITES[1].z, 1, 1))
 		if mide():
 			if OS.get_cmdline_user_args().has("perfil"): await perfil_valpo(); get_tree().quit(); return
 			await medir(f[0]); continue
