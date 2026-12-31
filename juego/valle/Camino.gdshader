@@ -51,6 +51,7 @@ void fragment(){
  float invade=smoothstep(.0,.2,parche-.47+.62*grieta+.34*smoothstep(1.7,3.4,lane)-.2*(1.-green.g));
  asphalt=mix(asphalt,mix(dirt*.95,green*vec3(.86,1.06,.7),.62),invade*.9);
  vec3 surface=mix(asphalt,soil,max(verge,patio));
+ surface=mix(vec3(dot(surface,vec3(.3,.55,.15))),surface,.70)*.94;
  ALBEDO=surface*mix(.62+.36*a,1.,city)*contact_light;
  float basin=(wet+frost>.001)?sin(p.x*.7+sin(p.y*.73)*1.52)+sin(p.y*1.22+p.x*.22):0.;
  float puddle=wet*smoothstep(.38,1.34,basin+concrete.b*.65)*(1.-.88*grass);

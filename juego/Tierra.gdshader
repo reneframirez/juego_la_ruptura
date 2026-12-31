@@ -25,6 +25,7 @@ void fragment(){
  vec3 grass=mix(fallenleaf*vec3(1.,1.19,.69),leaves*vec3(.60,1.07,.55),moss);
  vec3 tint=mix(vec3(.48,.66,.72),vec3(1.55,1.42,1.12),lightmap.r);
  vec3 base=mix(grass,dirt,path)*(1.-.32*rut)*tint*lightmap.b;
+ base=mix(vec3(dot(base,vec3(.3,.55,.15))),base,.68)*vec3(.88,.88,.92);
  ALBEDO=base*(1.-.34*mud);
  ROUGHNESS=.94-.55*mud-.28*rut;
  if(relief){

@@ -51,8 +51,8 @@ func generate(level, team, host, simulate_ai = true, initial = 2):
 	var night = level in [2, 5] or (level == 4 and team == 1)
 	var env = Environment.new()
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.045 if level == 2 else 1.12
-	env.adjustment_saturation = 1.075 if level == 1 else 0.95
+	env.adjustment_contrast = 1.045 if level == 2 else 1.16
+	env.adjustment_saturation = 0.95
 	env.adjustment_brightness = 1.09 if level == 2 else 1.025
 	var we = WorldEnvironment.new()
 	atmosphere = env
@@ -92,8 +92,8 @@ func generate(level, team, host, simulate_ai = true, initial = 2):
 		env.fog_light_color = Color("b4ccc0")
 		env.fog_density = 0.0123
 		env.ambient_light_color = Color("96b9cb")
-		env.ambient_light_energy = 0.53
-		sun.light_energy = 1.05
+		env.ambient_light_energy = 0.46
+		sun.light_energy = 1.16
 		sun.light_color = Color("ffe6b7")
 	sun.rotation_degrees = Vector3(-39, -137, 0) if level == 1 else Vector3(-33, -131, 0)
 	sun.shadow_enabled = true

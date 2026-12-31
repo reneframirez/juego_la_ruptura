@@ -10,7 +10,7 @@ const INK = "17222a"
 const WOOD = "945c37"
 const COPPER = "df803b"
 const IVORY = "dec9a5"
-const PAINT = ["cc693c", "3b7871", "51647c", "bc8149", "b4a690", "99483b", "627555"]
+const PAINT = ["7a4a35", "3f5753", "465262", "7d6546", "857d70", "6e3f37", "545f4b"]
 func part(p, size, tint, rot = Vector3.ZERO, model = 0):
 	if not shapes.has(model):
 		var mesh
@@ -173,7 +173,7 @@ func bike(t):
 	if t == 3: box(0, 0.86, -.24, 0.46, 0.6, 0.8, "ae4432")
 func supply294(i):
 	var color = preload("res://Cuenca26.gd").COLOR[i]
-	var case_color = "34484a" if i != 3 else "98372c"
+	var case_color = "3c4640" if i != 3 else "74322a"
 	var h = 1.12 if i >= 7 else 0.59
 	box(0, h * 0.5, 0, 1.12, h, 0.78, case_color)
 	box(0, h, 0, 1.17, 0.11, 0.84, "2c302e")
@@ -207,7 +207,7 @@ func loot(t):
 		box(0, 0.38, 0, 1.16, 0.76, 0.77, PAINT[t % 7])
 		box(0, 0.77, 0, 1.22, 0.1, 0.81, INK)
 		for i in [-1, 1]: box(i * 0.37, 0.43, 0.4, 0.114, 0.3, 0.075, IVORY)
-		box(0, 0.44, 0.4, 0.42, 0.13, 0.07, "ffb747")
+		box(0, 0.44, 0.4, 0.42, 0.13, 0.07, "c9954a")
 func weapon(t):
 	if t in [37, 38]:
 		for j in range(-3, 4): box(0, 0.135 * j, 0.007 * j * j, 0.043, 0.18, 0.045, WOOD, -.102 * j)

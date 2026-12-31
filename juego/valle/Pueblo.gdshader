@@ -48,5 +48,5 @@ void fragment(){
   vec4 h=trepadora(uv*vec2(3.2258,-3.2258),max(0.,(INV_VIEW_MATRIX*vec4(VERTEX,1.)).y),techo);
   base=mix(base,h.rgb*.95,h.a);ROUGHNESS=mix(ROUGHNESS,1.,h.a);
  }
- ALBEDO=base;
+ ALBEDO=mix(vec3(dot(base,vec3(.3,.55,.15))),base,.80)*.95;
 }

@@ -55,6 +55,7 @@ void fragment(){
  }
  base*=1.-wet*.23;
  if(frost>.001)base=mix(base,vec3(.66,.77,.85),frost*smoothstep(.1,.46,tex.r)*.7);
+ base=mix(vec3(dot(base,vec3(.3,.55,.15))),base,.70)*.94;
  vec3 color=base*sun*shade_a*(oc.r*(.28+.72*oc.g));
  color+=oc.b*night*vec3(.28,.16,.055);
  if(mask>.001){

@@ -47,6 +47,9 @@ func start(game, arg):
 	if arg == "qa07-super-host" or arg == "qa07-super-cliente":
 		await lan_super(arg == "qa07-super-host")
 		return
+	if arg.begins_with("qa07-camp"):
+		await camp(int(arg.right(1)))
+		return
 	if arg.begins_with("qa07-gente"):
 		await gente(int(arg.right(1)))
 		return
@@ -676,6 +679,30 @@ func efectos():
 	g.quality.active = 1
 	cerrar("efectos")
 
+func camp(f):
+	# qa07-camp<fase>: miradores de cada etapa de la campana (1, 2, 3, 4) sin enemigos encima
+	seed(29)
+	g.quality.limit = 0
+	g.mode = "solo"
+	g.roster = {1: 0}
+	g.advance(f)
+	await cargar(f)
+	p = g.peers[1]
+	g.quality.active = 1
+	g.quality.apply()
+	var o = p.body.position
+	var lista = {1: [[0, 78, 0.0], [0, 36, 0.4], [3, 0, -0.5], [0, -30, 0.2], [0, -58, 3.0]], 2: [[0, 104, 0.0], [0, 84, 0.3], [0, 60, -0.3], [0, 30, 0.0], [0, 0, 0.4]],
+		3: [[o.x, o.z, 0.0], [o.x, o.z, 1.6], [0, 0, 0.0], [0, 20, 3.1], [20, 0, 1.2]], 4: [[o.x, o.z, 0.0], [o.x, o.z, 1.57], [0, 21, 0.0], [90, 21, 1.5], [0, -20, 3.1]]}[f]
+	for k in lista.size():
+		var q = lista[k]
+		p.protect = 9999.0; p.hp = 100
+		p.body.position = Vector3(q[0], 0.3, q[1]); p.body.velocity = Vector3.ZERO
+		for t in 50:
+			p.protect = 9999.0; p.hp = 100
+			g.yaw = q[2]; g.pitch = 0.02; p.yaw = q[2]; p.pitch = 0.02
+			await get_tree().physics_frame
+		await foto("camp%d_%d" % [f, k])
+	cerrar("camp")
 func gente(m):
 	# qa07-gente<mapa>: los rivales y companeros parados delante de la camara, de cerca
 	await sala(2, m, 5, 1)

@@ -22,5 +22,5 @@ void vertex(){
 void fragment(){
  vec4 t=texture(hojas,uv);
  if(t.a<.42)discard;
- ALBEDO=mix(t.rgb*tinte,vec3(.7,.8,.86)*sol,escarcha*.5);
+ ALBEDO=mix(mix(vec3(dot(t.rgb*tinte,vec3(.3,.55,.15))),t.rgb*tinte,.66)*.86,vec3(.7,.8,.86)*sol,escarcha*.5);
 }

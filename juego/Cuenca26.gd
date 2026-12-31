@@ -90,8 +90,8 @@ func build(world):
 	sky.set_shader_parameter("montes", load("res://era/cielo5.jpg"))
 	sky.set_shader_parameter("ridge", load("res://era/cielo6.jpg"))
 	sky.set_shader_parameter("ruinas", load("res://verde/ruinas.png"))
-	a.atmosphere.adjustment_saturation = 1.06
-	a.atmosphere.adjustment_contrast = 1.1
+	a.atmosphere.adjustment_saturation = 0.94
+	a.atmosphere.adjustment_contrast = 1.15
 	a.atmosphere.adjustment_brightness = 1.06
 	a.atmosphere.sky.radiance_size = Sky.RADIANCE_SIZE_64
 	a.atmosphere.sky.sky_material = sky
@@ -226,7 +226,7 @@ func light(time):
 	a.atmosphere.fog_density = lerpf(0.0072, 0.013, n) + amber * 0.0012
 	a.atmosphere.fog_light_energy = 0.86
 	a.atmosphere.fog_sun_scatter = 0.22 * (1.0 - n)
-	a.atmosphere.fog_light_color = Color("c3c6a4").lerp(Color("f59a55"), amber * 0.7).lerp(Color("132039"), n)
+	a.atmosphere.fog_light_color = Color("b9c0b0").lerp(Color("f59a55"), amber * 0.7).lerp(Color("132039"), n)
 	a.atmosphere.ambient_light_color = Color("d3dcc8").lerp(Color("79a0d9"), n)
 	a.atmosphere.ambient_light_energy = 0.55 - .21 * n
 	a.sun.light_energy = 1.02 - .8 * n

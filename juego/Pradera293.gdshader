@@ -15,7 +15,7 @@ void vertex(){
  COLOR.rgb=mix(COLOR.rgb,vec3(.62,.78,.84),frost*tip*.73);
 }
 void fragment(){
- ALBEDO=COLOR.rgb;
+ ALBEDO=mix(vec3(dot(COLOR.rgb,vec3(.3,.55,.15))),COLOR.rgb,.66)*.86;
  ROUGHNESS=.95;
  BACKLIGHT=ALBEDO*.34;
 }

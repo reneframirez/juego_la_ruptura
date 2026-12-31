@@ -18,6 +18,7 @@ void fragment(){
  vec3 b=texture(albedo,uv).rgb;
  ALBEDO=b*hue;
  if(bark){
+  ALBEDO=mix(vec3(dot(ALBEDO,vec3(.3,.55,.15))),ALBEDO,.55)*.82;
   float moss=texture(albedo,p.zy*.13+p.xx*.071).g;
   ALBEDO*=mix(vec3(.86,.84,.77),vec3(.43,.72,.32),smoothstep(.18,.46,moss+axis_n.z*.09)*(1.-smoothstep(.0,6.,p.y)));
  }else if(!steel){
