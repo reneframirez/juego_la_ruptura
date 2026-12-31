@@ -35,11 +35,11 @@ func start(game, arg):
 	if arg == "qa07-lan-host" or arg == "qa07-lan-cliente":
 		await lan(arg == "qa07-lan-host")
 		return
-	if arg == "qa07-carr-host" or arg == "qa07-carr-cliente":
-		await lan_carrera(arg == "qa07-carr-host")
+	if arg.begins_with("qa07-carr") and (arg.ends_with("-host") or arg.ends_with("-cliente")):  # qa07-carr<mapa>-host
+		await lan_carrera(arg.ends_with("-host"), 6 if arg[9] == "-" else int(arg[9]))
 		return
-	if arg == "qa07-male-host" or arg == "qa07-male-cliente":
-		await lan_maletin(arg == "qa07-male-host")
+	if arg.begins_with("qa07-male") and (arg.ends_with("-host") or arg.ends_with("-cliente")):  # qa07-male<mapa>-host
+		await lan_maletin(arg.ends_with("-host"), 6 if arg[9] == "-" else int(arg[9]))
 		return
 	if arg == "qa07-maletin":
 		await maletin()
@@ -88,6 +88,12 @@ func start(game, arg):
 		return
 	if arg.begins_with("qa07-barrio"):
 		await barrio(int(arg.substr(11, 1)), int(arg.substr(12, 1)))
+		return
+	if arg.begins_with("qa07-postal"):
+		await postal(int(arg.right(1)))
+		return
+	if arg == "qa07-menus":
+		await menus()
 		return
 	if arg.begins_with("qa07-amplio"):  # como qa07-mapa, con la version grande
 		await mapa08(int(arg.substr(11, 1)), int(arg.substr(12, 1)), 0)
@@ -510,9 +516,9 @@ func carrera(mapa):
 	await delay(0.6)
 	cerrar("carrera%d" % mapa)
 
-func lan_carrera(anfitrion):
+func lan_carrera(anfitrion, mapa = 6):
 	if anfitrion:
-		g.sala.map = 6; g.sala.kind = 4; g.sala.cap = 4; g.sala.bots = 2; g.sala.skill = 1
+		g.sala.map = mapa; g.sala.kind = 4; g.sala.cap = 4; g.sala.bots = 2; g.sala.skill = 1
 		g.sala.host("", false)
 		assert_ok(await esperar(func(): return g.roster.keys().any(func(k): return k > 1), 25), "Entra el invitado")
 		await delay(0.6)
@@ -1048,9 +1054,9 @@ func rondas(tipo, mapa, semilla = 0):
 	if tipo == 3: print("RESULTADO07 ronda [capturas %s, bajas %s]" % [d.flag.scores(), g.points])
 	assert_ok(d.phase == d.FINAL, "La partida termina")
 	cerrar("rondas%d%d" % [tipo, mapa])
-func lan_maletin(anfitrion):
+func lan_maletin(anfitrion, mapa = 6):
 	if anfitrion:
-		g.sala.map = 6; g.sala.kind = 0; g.sala.cap = 4; g.sala.bots = 0
+		g.sala.map = mapa; g.sala.kind = 0; g.sala.cap = 4; g.sala.bots = 0
 		g.sala.host("", false)
 		assert_ok(await esperar(func(): return g.roster.keys().any(func(k): return k > 1), 25), "Entra el invitado")
 		await delay(0.6)
@@ -1061,7 +1067,7 @@ func lan_maletin(anfitrion):
 	assert_ok(await esperar(func(): return g.phase == 5 and not g.busy and not g.pending and g.peers.size() >= 2 and g.duel.enabled, 30), "Partida cargada")
 	if anfitrion: g.timer = 0.04
 	assert_ok(await esperar(func(): return g.duel.is_live(), 16), "Partida en vivo")
-	assert_ok(g.maps25.grande and g.maps25.map.w == 104, "Los dos equipos cargan el mapa grande")
+	assert_ok(g.maps25.grande and g.maps25.current == mapa, "Los dos equipos cargan %s grande" % g.maps25.NAMES[g.maps25.current])
 	var d = g.duel
 	if anfitrion:
 		p = g.peers[1]
@@ -1378,3 +1384,34 @@ func barrio(n, mitad):
 	if mitad == 1 and not mide():
 		push_key(KEY_M, true); await delay(0.5); await foto("plano"); push_key(KEY_M, false)
 	cerrar("barrio")
+func menus():
+	# Capturas de los menus que muestran los ocho mapas, y del plano con M en uno grande
+	await delay(1.0)
+	g.maps25.pick = 7; g.maps25.open_menu(); await delay(0.4); await foto("frentes")
+	g.maps25.box.hide()
+	g.sala.menu.open(); await delay(0.4)
+	g.sala.menu.config05.choose(0); g.sala.menu.config05.pick_map(7); await delay(0.3); await foto("sala")
+	g.sala.menu.config05.choose(2); await delay(0.3); await foto("sala_corto")
+	await sala(0, 7, 5, 1)
+	await delay(0.6)
+	push_key(KEY_M, true); await delay(0.5); await foto("plano"); push_key(KEY_M, false)
+	cerrar("menus")
+
+func postal(m):
+	# Vistas altas sin interfaz ni arma, para la foto del mapa en el menu
+	g.quality.active = 3; g.quality.adaptive = false; g.quality.limit = 0
+	await sala(2, m, 1)
+	await delay(0.8)
+	g.set_physics_process(false); g.set_process(false)
+	for x in get_tree().root.find_children("*", "CanvasLayer", true, false): x.visible = false
+	for x in g.get_children(): if x is CanvasItem: x.visible = false
+	if g.gun: g.gun.visible = false
+	var a = g.maps25.map.w * 0.5; var b = g.maps25.map.h * 0.5; var n = 0
+	var vistas = [[-0.62, 6.5, 0.7, 0.0, 0.0], [0.55, 7.5, 0.75, -0.1, 0.0], [-0.7, 5.0, -0.1, 0.4, 0.0], [0.05, 9.0, 0.8, 0.0, -0.3]]
+	if m == 2: vistas = [[-0.75, 2.6, 0.02, 0.2, 0.0], [-0.4, 2.8, 0.45, 0.3, 0.0], [0.1, 2.6, 0.5, 0.0, -0.4], [-0.62, 2.4, -0.3, 0.3, -0.2]]
+	for v in vistas:
+		g.cam.global_position = Vector3(v[0] * a, v[1], v[2] * b)
+		g.cam.look_at(Vector3(v[3] * a, 2.4, v[4] * b)); g.cam.fov = 70
+		await delay(0.5)
+		await foto("postal%d" % n); n += 1
+	cerrar("postal")

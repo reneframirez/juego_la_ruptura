@@ -161,7 +161,7 @@ func bridge(g, me):
 	draw_rect(Rect2(0, 0, 1280, 720), Color("02070cd9"))
 	draw_rect(Rect2(151, 33, 978, 654), Color("09151ffb"))
 	draw_rect(Rect2(151, 33, 978, 3), GOLD)
-	words(g.maps25.nombre().to_upper(), Vector2(192, 81), 23, WHITE)
+	words(g.maps25.NAMES[g.maps25.current].to_upper(), Vector2(192, 81), 23, WHITE)
 	if g.phase == 8:
 		words("PATRULLA", Vector2(571, 78), 15, CYAN)
 		words("RUTA", Vector2(751, 78), 15, GOLD)
@@ -236,6 +236,7 @@ func bridge(g, me):
 			draw_circle(at(e[0]), ratio * 4.6, Color("dce3f697"))
 	draw_rect(area, Color("a5cdd288"), false, 1.5)
 	for row in [[m.lanes[0].to_upper(), 7 - m.h], [m.lanes[1].to_upper(), 9.5 if g.maps25.grande else 0.0], [m.lanes[2].to_upper(), m.h - 7]]:
+		if g.maps25.grande and absf(absf(row[1]) - absf(m.z[1])) < 16.0: continue  # taparia el circulo de A o B
 		var q = at(Vector3(0, 0, row[1]))
 		var w = ThemeDB.fallback_font.get_string_size(row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		draw_rect(Rect2(q - Vector2(9 + w * 0.5, 12), Vector2(w + 18, 24)), Color("050d13e5"))

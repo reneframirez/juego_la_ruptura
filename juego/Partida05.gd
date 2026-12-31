@@ -249,7 +249,7 @@ func refresh():
 		if i >= levels.size(): continue
 		mark(levels[i], i + 1 == difficulty and bots > 0)
 		levels[i].disabled = bots == 0
-	for i in 7:
+	for i in 8:
 		var a = maps[i]
 		mark(a[0], i == idx)
 		a[1].modulate = Color.WHITE if i == idx else Color(0.83, 0.86, 0.92)
@@ -258,7 +258,7 @@ func refresh():
 	for i in 10:
 		totals[i].disabled = i + humans > 10
 		mark(totals[i], i == bots)
-	summary.text = s.MODES[k] + "    /    " + s.g.maps25.NAMES[idx]
+	summary.text = s.MODES[k] + "    /    " + s.g.maps25.NAMES[idx] + ("    ·    mapa grande" if k in [0, 1, 3] else "    ·    mapa corto")
 	m.teaser.text = RULES[k][1] + "    ·    " + ("Sin bots" if bots == 0 else ("%d bot" % bots if bots == 1 else "%d bots" % bots) + "   ·   " + s.LEVEL[difficulty - 1])
 	hint.text = "Solo personas. Crea una sala para invitar a tus amigos." if not bots else "Tú + %d %s. Si se llena la sala, un amigo puede ocupar el lugar de un bot." % [bots, "bot" if bots == 1 else "bots"]
 	if edit_mode: hint.text = "Participantes humanos en la sala   %d. Los cambios se compartirán al guardar." % humans

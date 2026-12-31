@@ -1,0 +1,31 @@
+﻿LA RUPTURA 0.12    /    MAPAS GRANDES Y VALLE DE LOS TITANES
+
+CADA MODO CON SU TAMAÑO
+- Duelo por equipos y Carrera de armas usan los mapas cortos.
+- Golpe y fuga, Sabotaje y Captura la bandera usan los grandes. El juego elige solo
+  y el menú dice cuál toca.
+
+LOS OCHO MAPAS TIENEN VERSIÓN GRANDE
+- Puente del Ocaso 234 x 150 m, Puerto de Ceniza 206 x 176, Estación Fantasma
+  176 x 156, Acrópolis 214 x 194, Distrito Neón 206 x 184, Bosque Rojo 224 x 202,
+  Valparaíso 208 x 144 y Valle de los Titanes 204 x 176.
+- Cada uno conserva su estilo, con casas abiertas para esconderse, callejones y
+  varias rutas a A y a B.
+
+MAPA NUEVO: VALLE DE LOS TITANES
+- Un desierto de mesetas inspirado en los anime de peleas: casas cúpula, islas
+  flotantes, cráteres y una plataforma de torneo al centro.
+- Es un diseño original, sin personajes ni marcas de ninguna serie.
+- Corto: 148 x 120 m. Grande: 204 x 176 m.
+
+ADEMÁS
+- El menú de mapas muestra los ocho con fotos nuevas.
+- El plano (M) ya no encima los nombres.
+
+QUÉ PROBAR
+1. Golpe y fuga en Valle de los Titanes con 5 bots. Mantén M para ver el plano.
+2. F7 para ver los FPS en cada mapa grande y anotar el más lento.
+3. ¿30 segundos alcanzan para cruzar Acrópolis y Bosque Rojo, que son los mayores?
+
+En red, todos deben usar la 0.12. Conserva la carpeta de la 0.11.
+Lo de las versiones anteriores está en NOVEDADES_0.11.txt.
