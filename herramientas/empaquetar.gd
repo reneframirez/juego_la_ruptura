@@ -15,7 +15,7 @@ func _init():
 		if not f.ends_with(".so"): final[f] = a[0].path_join(f)
 	var cambios = 0
 	for f in lista(a[1]):
-		if f.ends_with(".gdc") or f == "project.binary" or not final.has(f):
+		if f.ends_with(".gdc") or f.ends_with(".gdshader") or f == "project.binary" or not final.has(f):
 			if f.get_extension() == "txt" and not f.contains("/"): continue
 			final[f] = a[1].path_join(f); cambios += 1
 	var p = PCKPacker.new()
