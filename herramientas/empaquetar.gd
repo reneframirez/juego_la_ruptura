@@ -18,6 +18,15 @@ func _init():
 		if f.ends_with(".gdc") or f.ends_with(".gdshader") or f == "project.binary" or f.contains("imported/foto") or not final.has(f):  # fotos del menu renovadas en la 0.12
 			if f.get_extension() == "txt" and not f.contains("/"): continue
 			final[f] = a[1].path_join(f); cambios += 1
+	# Suelos y escenas de los mapas anteriores a la 0.9: Mapas08 y Ocaso08 los reemplazan y ya nada los carga
+	var fuera = 0
+	for i in 6:
+		var imp = "frente296/piso%d.png.import" % i
+		if final.has(imp):
+			var c = ConfigFile.new(); c.load(final[imp])
+			final.erase(c.get_value("remap", "path").trim_prefix("res://")); final.erase(imp); fuera += 1
+		final.erase("frente296/zona%d.scn" % i)
+	print("suelos antiguos fuera ", fuera)
 	var p = PCKPacker.new()
 	assert(p.pck_start(a[2]) == OK)
 	for f in final:
