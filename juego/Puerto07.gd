@@ -40,11 +40,11 @@ func bloque(centro, m, col, tipo = 0):
 		var n = e[0]; var arriba = e[1]; var lado = arriba.cross(n)
 		var o = centro + n * h; var A = arriba * h; var B = lado * h
 		cuad(o - A - B, o - A + B, o + A + B, o + A - B, Color(col.r * e[3], col.g * e[3], col.b * e[3]), tipo)
-func cable(p, q, caida, w = 0.04, tono = "14181c"):
+func cable(p, q, caida, w = 0.04, tono = "14181c", tramos = 5):
 	var ant = p; var col = Color(tono)
 	var lado = (q - p).cross(Vector3.UP).normalized() * w * 0.5
-	for i in range(1, 9):
-		var t = i / 8.0
+	for i in range(1, tramos + 1):
+		var t = i / float(tramos)
 		var x = p.lerp(q, t) + Vector3.DOWN * caida * 4.0 * t * (1.0 - t)
 		var arriba = Vector3.UP * w * 0.5
 		cuad(ant - arriba, x - arriba, x + arriba, ant + arriba, col, 0, Rect2(), null, true)
@@ -69,8 +69,14 @@ func soltar(a, mat, nombre):
 	return n
 func montar(a, b, mat, grid):
 	rng.seed = 802
-	empezar(); tendido(); ropa(); rayados(grid); soltar(a, mat, "Porteno")
-	empezar(); palmeras(); soltar(a, mat, "Palmeras")
+	# Las piezas recortadas van aparte: descartar pixeles frena a la grafica en todo lo que comparta material
+	var calado = mat.duplicate()
+	calado.shader = Shader.new()
+	calado.shader.code = mat.shader.code.replace("//CALADO", "if(t.a<.45)discard;")
+	b.ornamento04 = calado # para que los apagones de Sabotaje tambien la oscurezcan
+	empezar(); tendido(); soltar(a, mat, "Porteno")
+	empezar(); ropa(); rayados(grid); b.trim.append(soltar(a, calado, "Ropa"))
+	empezar(); palmeras(); b.trim.append(soltar(a, calado, "Palmeras"))
 	empezar(); lanchas(); soltar(a, mat, "Lanchas")
 	for n in cerros(a): b.trim.append(n)
 	b.trim.append(gaviotas(a))
@@ -87,7 +93,7 @@ func tendido():
 			# Rollos y marañas de cable en el poste
 			var o = c + Vector3(rng.randf_range(-.16, 0.16), -rng.randf_range(1.0, 2.7), 0.16); var r = rng.randf_range(0.16, 0.34); var ant = o + Vector3(r, 0, 0)
 			for i in range(1, 9):
-				var u = TAU * i / 8.0; var s = o + Vector3(cos(u) * r, sin(u) * r * 1.3, rng.randf_range(-.03, 0.05)); cable(ant, s, 0.0, 0.035); ant = s
+				var u = TAU * i / 8.0; var s = o + Vector3(cos(u) * r, sin(u) * r * 1.3, rng.randf_range(-.03, 0.05)); cable(ant, s, 0.0, 0.035, "14181c", 1); ant = s
 		postes.append(c)
 	for i in postes.size() - 1:
 		for k in 7:
@@ -218,6 +224,7 @@ func cerros(a):
 		var mm = MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = malla; mm.instance_count = par[0].size()
 		for i in mm.instance_count: mm.set_instance_transform(i, par[0][i][0]); mm.set_instance_custom_data(i, par[0][i][1])
 		var n = MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.name = "Vegetacion%d" % salida.size()
 		a.add_child(n); salida.append(n)
 	return salida
 func mata(lista, p, h, celda):
@@ -241,6 +248,6 @@ func gaviotas(a):
 		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
 	var m = ShaderMaterial.new(); m.shader = preload("res://porteno/Gaviota.gdshader")
 	var n = MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = m; n.position = Vector3(0, 0, 22)
-	n.custom_aabb = AABB(Vector3(-60, 0, -45), Vector3(120, 40, 90)); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.name = "Gaviotas"; n.custom_aabb = AABB(Vector3(-60, 0, -45), Vector3(120, 40, 90)); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	a.add_child(n)
 	return n

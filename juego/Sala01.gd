@@ -312,7 +312,7 @@ func challenge(id):
 	challenges[id] = nonce
 	g.multiplayer.send_auth(id, nonce)
 func proof(data, role):
-	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256, ("LR07-E2|" + secret).to_utf8_buffer(), role.to_utf8_buffer() + data)
+	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256, ("LR07-E3|" + secret).to_utf8_buffer(), role.to_utf8_buffer() + data)
 func authenticate(id, data):
 	if g.mode == "host":
 		if data.size() != 56 or not challenges.has(id): return
@@ -337,7 +337,7 @@ func authenticate(id, data):
 			approved = true
 			g.multiplayer.complete_auth(1)
 		else:
-			fail_text = "Sala llena o en partida." if data == "LLENA".to_utf8_buffer() else "Clave incorrecta o edición distinta. Usen 0.7.1."
+			fail_text = "Sala llena o en partida." if data == "LLENA".to_utf8_buffer() else "Clave incorrecta o edición distinta. Usen 0.7.2."
 			call_deferred("failed", fail_text)
 func rejected(id):
 	challenges.erase(id)

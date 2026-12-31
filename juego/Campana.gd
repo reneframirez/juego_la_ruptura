@@ -40,6 +40,7 @@ func trigger27(p, dt):
 var tail27 = -1.0
 var heartbeat27 = 0.0
 var effects27
+var efectos07
 var sector27
 var instinct = preload("res://Instinto27.gd").new()
 var war = preload("res://Guerra27.gd").new()
@@ -645,6 +646,8 @@ func build_stage(next):
 			if not is_inside_tree() or revision != serial or mode == "menu": return
 		effects27 = preload("res://Residuos27.gd").new()
 		arena.add_child(effects27)
+		efectos07 = preload("res://Efectos07.gd").new()
+		arena.add_child(efectos07)
 		cam = Camera3D.new()
 		if phase in [2, 7]:
 			lamp = SpotLight3D.new()
@@ -1834,8 +1837,10 @@ func shot_fx(ver: int, id: int, number09: int, request_id: int, from: Vector3, e
 	if not melee:
 		var src = muzzle.global_position if own and is_instance_valid(muzzle) else from
 		if src.distance_to(end) > 1: tracer(src, src.lerp(end, 0.72), "ffce65")
+		if not quiet292: efectos07.disparo(src, (end - src).normalized(), w, own, quality.active)
 	if skin != "" and end.distance_to(cam.position) < 60:
 		effects27.impact(end, normal, skin, quality.active)
+		efectos07.golpe(end, normal, skin, quality.active, end.distance_to(cam.position) < 14.0)
 func tracer(a, b, c):
 	if a.distance_to(b) < 0.1 or a.distance_to(cam.position) > 85: return
 	effects27.line(a, b, c)
@@ -4549,6 +4554,10 @@ func surface09(pos):
 	return "steel" if pos.x > 35 else "wall"
 func mark09(pt, normal, skin):
 	if normal.length_squared() < 0.7 or quality.active == 0 or skin in ["grass", "glass299", "flesh", "critical"]: return
+	# Un tiro que da en alguien protegido no deja marca flotando en el aire
+	for o in peers.values():
+		var d07 = pt - o.body.position
+		if Vector2(d07.x, d07.z).length_squared() < 0.36 and d07.y > -.2 and d07.y < 2.1: return
 	var radius = 0.027 if skin == "steel" else (0.055 if skin == "wall" else 0.041)
 	var piece = arena.cone(arena, pt + normal * 0.005, radius, radius * 0.82, 0.008, "43291b" if skin == "timber" else ("101f23" if skin == "steel" else "4d4946"), 8)
 	if skin == "timber": piece.scale.z = 1.63

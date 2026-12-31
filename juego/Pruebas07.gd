@@ -47,6 +47,9 @@ func start(game, arg):
 	if arg == "qa07-super-host" or arg == "qa07-super-cliente":
 		await lan_super(arg == "qa07-super-host")
 		return
+	if arg == "qa07-efectos":
+		await efectos()
+		return
 	if arg.begins_with("qa07-valpo"):
 		await valpo(int(arg.right(1)))
 		return
@@ -501,6 +504,7 @@ func valle(nivel):
 	g.wild.elapsed = 330.0
 	g.wild.t.rules[16] = 1
 	for f in MIRADORES:
+		if mide() and not f[0] in ["carretera", "mercado", "bosque"]: continue
 		p.protect = 9999.0
 		p.hp = 100
 		if f[0] == "ocaso": g.wild.elapsed = g.wild.daylight() * 0.96
@@ -510,6 +514,9 @@ func valle(nivel):
 		g.yaw = f[3]; g.pitch = f[4]; p.yaw = f[3]; p.pitch = f[4]
 		for m in g.mobs.values(): if m.has("body") and is_instance_valid(m.body): m.body.position.y -= 60.0
 		await delay(2.0)
+		if mide():
+			if OS.get_cmdline_user_args().has("perfil"): await perfil_valle(); get_tree().quit(); return
+			await medir(f[0]); continue
 		await foto("%s%d" % [f[0], nivel])
 		print("FOTO carga %s  dibujos %d  triangulos %d k" % [f[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	get_tree().quit()
@@ -561,6 +568,7 @@ func valpo(nivel):
 	p = g.peers[1]
 	g.ui.visible = OS.get_cmdline_user_args().has("hud")
 	for f in VISTAS:
+		if mide() and not f[0] in ["plaza", "oeste", "mural"]: continue
 		p.protect = 9999.0; p.hp = 100
 		var aire = f[0].begins_with("a")
 		p.body.position = Vector3(f[1], ([16.0, 14.0, 18.0][int(f[0].right(1)) - 1 if f[0].length() == 5 else 0] if f[0] != "ascensor" else 9.0), f[2]) if aire else g.arena.free_place(Vector3(f[1], 0, f[2]))
@@ -568,6 +576,100 @@ func valpo(nivel):
 		p.body.velocity = Vector3.ZERO
 		g.yaw = f[3]; g.pitch = f[4]; p.yaw = f[3]; p.pitch = f[4]
 		await delay(0.9)
+		if f[0] == "cerro":
+			for m in g.arena.find_children("*", "MeshInstance3D", true, false):
+				if m.is_visible_in_tree() and m.global_position.distance_to(g.cam.global_position) < 3.0 and not g.cam.is_ancestor_of(m): print("CERCA ", m.get_path(), " ", m.mesh.get_class(), " ", m.global_position - g.cam.global_position, " ", m.get_aabb().size * m.global_basis.get_scale())
 		print("FOTO carga ", f[0], "  dibujos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), "  triangulos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, " k  en ", p.body.position)
+		if mide():
+			if OS.get_cmdline_user_args().has("perfil"): await perfil_valpo(); get_tree().quit(); return
+			await medir(f[0]); continue
 		await foto(f[0] + str(nivel))
 	get_tree().quit()
+
+func efectos():
+	# Destello, humo e impactos sobre muro, metal y cuerpo
+	await sala(2, 6, 1, 1)
+	g.quality.active = 1
+	p = g.peers[1]
+	await get_tree().process_frame
+	var otro = g.peers.values().filter(func(o): return o.slot != p.slot)[0]
+	var lista = [["muro", Vector3(-24.0, 0, -15.0), 0.0, ""], ["metal", Vector3(-12.6, 0, 9.0), -PI * 0.5, ""], ["cuerpo", Vector3(-24.0, 0, -12.0), 0.0, "bot"]]
+	for f in lista:
+		p.protect = 9999.0; p.hp = 100
+		p.body.position = f[1]; p.body.velocity = Vector3.ZERO
+		if f[2] == -PI * 0.5: g.yaw = -PI * 0.5
+		else: g.yaw = f[2]
+		g.pitch = 0.0; p.yaw = g.yaw; p.pitch = 0.0
+		await delay(0.8)
+		g.set_physics_process(false)
+		var o = g.cam.global_position; var d = -g.cam.global_basis.z
+		var hit = g.arena.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + d * 60.0, 1))
+		var fin = hit.position if not hit.is_empty() else o + d * 8.0
+		var piel = {"muro": "wall", "metal": "steel", "cuerpo": "critical"}[f[0]]
+		if f[3] == "bot": otro.body.position = p.body.position + Vector3(0, 0, -4.5); otro.protect = 0.0; await get_tree().process_frame; await get_tree().process_frame; fin = o + d * 4.1
+		g.flash = 0.135; g.recoil = 0.6
+		p.report_id += 1
+		var fx = g.efectos07
+		g.shot_fx(g.serial, 1, p.report_id, 0, o, fin, 1 if f[3] else 0, false, 1, piel, hit.normal if not hit.is_empty() else -d, 34, f[3] == "bot", false)
+		fx.set_process(false)
+		for par in [["_a", 0.02], ["_b", 0.09], ["_c", 0.22]]:
+			fx.show()
+			fx.mat.set_shader_parameter("ahora", fposmod(fx.reloj + par[1], 8.0))
+			await get_tree().process_frame
+			await foto(f[0] + par[0])
+		fx.set_process(true)
+		g.set_physics_process(true)
+	g.quality.active = 1
+	cerrar("efectos")
+
+func mide(): return OS.get_cmdline_user_args().has("mide")
+func medir(n):
+	# Tiempo medio de cuadro con el mundo quieto: sirve para comparar versiones en el mismo equipo
+	g.set_physics_process(false)
+	for k in 3: await RenderingServer.frame_post_draw
+	var lista = []
+	for k in 40:
+		var t = Time.get_ticks_usec()
+		await RenderingServer.frame_post_draw
+		lista.append((Time.get_ticks_usec() - t) / 1000.0)
+	lista.sort()
+	print("FOTO medida ", n, "  mediana ", snappedf(lista[20], 0.1), "  minimo ", snappedf(lista[2], 0.1), " ms")
+	g.set_physics_process(true)
+
+func perfil_valle():
+	var a = g.wild.world.a; var ab = g.wild.world.abandono
+	await medir("todo")
+	var hz = a.find_children("*", "MultiMeshInstance3D", true, false).filter(func(n): return n.material_override and n.material_override is ShaderMaterial and n.material_override.shader == preload("res://verde/Matas.gdshader") or n.multimesh and n.multimesh.mesh and n.multimesh.mesh.get_surface_count() and n.multimesh.mesh.surface_get_material(0) is ShaderMaterial and n.multimesh.mesh.surface_get_material(0).shader == preload("res://verde/Matas.gdshader"))
+	for n in hz: n.visible = false
+	await medir("sin plantas (%d)" % hz.size())
+	for n in ab.chatarra: n.visible = false
+	await medir("y sin autos")
+	ab.polen.visible = false
+	for m in [a.district294.simple, a.district294.skin]: m.set_shader_parameter("verde", 0.0)
+	await medir("y sin hiedra en muros")
+	a.atmosphere.background_mode = Environment.BG_COLOR
+	await medir("y sin cielo")
+	var suelos = a.find_children("*", "MeshInstance3D", true, false).filter(func(n): var m = n.material_override; return m is ShaderMaterial and m.shader == preload("res://atmosfera/SueloLigero.gdshader"))
+	for n in suelos: n.visible = false
+	await medir("y sin suelo (%d)" % suelos.size())
+
+func perfil_valpo():
+	# Oculta una pieza cada vez y la vuelve a mostrar
+	await medir("todo")
+	var mapa = {}
+	for n in g.arena.find_children("*", "GeometryInstance3D", true, false):
+		if not n.is_visible_in_tree(): continue
+		var k = String(n.name).rstrip("0123456789")
+		if k.begins_with("@"): k = "sin nombre"
+		if not mapa.has(k): mapa[k] = []
+		mapa[k].append(n)
+	for k in ["Porteno", "Ropa", "Palmeras", "Vegetacion", "Gaviotas", "sin nombre"]:
+		if not mapa.has(k): print("FOTO no hay ", k); continue
+		for n in mapa[k]: n.visible = false
+		await medir("sin " + k)
+		for n in mapa[k]: n.visible = true
+	print("FOTO piezas ", mapa.keys())
+	var mat = g.arena.find_child("Porteno", true, false).material_override
+	var cod = mat.shader.code
+	mat.shader.code = cod.replace("	ALBEDO=c;", "	ALBEDO=c;").replace("void fragment(){", "void fragment(){ if(true){ALBEDO=tinte;}else{").rstrip("\n ").trim_suffix("}") + "}}"
+	await medir("shader plano")

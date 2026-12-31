@@ -149,7 +149,9 @@ func motas():
 	polen.mesh = q
 	polen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 func detalle(v):
-	for n in cortinas: n.visibility_range_end = [62.0, 84.0, 110.0, 140.0, 170.0][v]
+	for n in cortinas:
+		n.visible = v > 0
+		n.visibility_range_end = [62.0, 84.0, 110.0, 140.0, 170.0][v]
 	for m in chatarra:
 		m.visibility_range_end = [70.0, 105.0, 140.0, 170.0, 200.0][v]
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if v >= 3 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -43,12 +43,12 @@ void fragment(){
 	if(tipo==1||tipo==8){
 		vec3 base=tipo==1?texture(adoquin,world.xz*.31).rgb*vec3(1.34,1.42,1.52):texture(calle,world.xz*.19).rgb*vec3(1.75,1.8,1.86);
 		float oc=texture(sombra,(world.xz+vec2(64.,48.))/vec2(128.,96.)).r;
-		float mancha=texture(hormigon,world.xz*.043).r;
+		float mancha=simple?.6:texture(hormigon,world.xz*.043).r;
 		c=mix(c,vec3(dot(c,vec3(.33))),.7)*base*mix(vec3(.40,.51,.66),vec3(1.16,1.05,.92),oc)*(.62+.72*mancha);
 	}else if(tipo==2){
 		vec2 a1=world.xz*.045+vec2(TIME*.011,TIME*.006);
 		vec2 a2=world.xz*.019-vec2(TIME*.004,TIME*.009);
-		float w1=texture(agua,a1).g;float w2=texture(agua,a2).g;
+		float w1=texture(agua,a1).g;float w2=simple?w1:texture(agua,a2).g;
 		vec3 nor=normalize(vec3((w1-.42)*1.5,1.,(w2-.42)*1.5));
 		vec3 ver=normalize((INV_VIEW_MATRIX*vec4(VIEW,0.)).xyz);
 		float fres=pow(clamp(1.-dot(nor,ver),0.,1.),3.);
@@ -62,9 +62,8 @@ void fragment(){
 	}else if(tipo==4)c*=texture(escalera,UV).rgb*1.12*(.6+.75*texture(hormigon,world.xz*.21).r);
 	else if(tipo==5){
 		vec4 d=texture(pared,muro*.27);
-		float m=texture(hormigon,muro*vec2(.047,.036)).r;
-		float chorreo=texture(hormigon,vec2(muro.x*.37,muro.y*.03)).r;
-		c*=texture(hormigon,UV).rgb*1.62*(.62+.86*d.b)*(.72+.62*m)*(.74+.5*chorreo);
+		float m=simple?.6:texture(hormigon,muro*vec2(.047,.036)).r;
+		c*=texture(hormigon,UV).rgb*1.62*(.62+.86*d.b)*(.62+.98*m);
 		c=mix(c,vec3(.10,.125,.055),(1.-n.y)*smoothstep(.62,.84,m+.16*d.b)*.5);
 	}else if(tipo==6){
 		float k=abs(world.x)<51.?floor((world.x+60.)/30.):mod(floor((world.z+20.)/16.)+(world.x>0.?1.:0.),4.);
@@ -82,18 +81,17 @@ void fragment(){
 	}else if(tipo==9)c*=mix(vec3(.54,.61,.7),vec3(1.),texture(sombra,(world.xz+vec2(64.,48.))/vec2(128.,96.)).r);
 	else if(tipo==10){
 		vec4 t=texture(pintura,UV);
-		if(t.a<.45)discard;
+		//CALADO
 		c*=t.rgb;
 	}else{
 		// Fachadas y calamina: pintura gastada por la sal y la lluvia
 		bool techo=n.y>.42;
 		vec4 d=tipo==3&&!techo?texture(pared,UV*1.25):texture(pared,(techo?(n.x>n.z?world.zx:world.xz):muro)*.40);
 		float m=tipo==3||techo||azar<.40?d.r:(azar<.72?d.g:d.b);
-		float grande=texture(hormigon,(techo?world.xz:muro)*vec2(.061,.043)).r;
-		float chorreo=texture(hormigon,vec2((techo?world.x:muro.x)*.43,world.y*.025)).r;
+		float grande=simple?.6:texture(hormigon,(techo?world.xz*.05:muro*vec2(.17,.034))).r;
 		float g=dot(c,vec3(.3,.5,.2));
 		float color=smoothstep(.05,.22,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)));
-		c=mix(vec3(g),c,.84)*(.50+1.12*m)*(techo?1.18:1.)*(.62+.74*grande)*(.74+.44*chorreo);
+		c=mix(vec3(g),c,.84)*(.50+1.12*m)*(techo?1.18:1.)*(.52+.86*grande);
 		float gasto=clamp(d.a*1.15+(grande-.60)*1.7,0.,1.)*color;
 		vec3 debajo=tipo==3||techo||azar<.40?vec3(.23,.105,.055)*(.6+.8*m):vec3(.36,.33,.28)*(.5+m);
 		c=mix(c,debajo,gasto*(tipo==3?.82:.62));

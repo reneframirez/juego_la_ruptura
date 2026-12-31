@@ -59,7 +59,7 @@ func build():
 	c.panel(self, 0, 0, 1280, 720, "07131b")
 	c.panel(self, 0, 0, 1280, 5, "ffbd6a")
 	c.condensed(self, "ARMERÍA", 42, 18, 310, 62, 43, "f7f2dd")
-	c.text(self, "G U E R R A   T O T A L     /     0.7.1", 254, 30, 482, 38, 14, "f4c582", true)
+	c.text(self, "G U E R R A   T O T A L     /     0.7.2", 254, 30, 482, 38, 14, "f4c582", true)
 	c.button(self, "Volver", 927, 25, 117, 46, cancel)
 	c.button(self, "Guardar equipo    ›", 1056, 25, 181, 46, save, true)
 	c.panel(self, 42, 86, 1196, 1, "34505c")
