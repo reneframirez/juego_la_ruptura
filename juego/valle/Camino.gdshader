@@ -26,9 +26,12 @@ void fragment(){
  float verge=smoothstep(3.06,3.68,lane+green.g*.31);
  float markings=(1.-smoothstep(.068,.108,lane))*step(.53,fract(lengthwise*.185));
  markings+=1.-smoothstep(.04,.068,abs(lane-2.86));
- vec3 asphalt=concrete*vec3(.36,.37,.38);
+ concrete=mix(concrete,texture(tarmac,p*vec2(.118,.142)).rgb,.8);
+ vec3 asphalt=concrete*vec3(.4,.41,.41);
+ float grieta=1.-smoothstep(.19,.42,concrete.g);
+ float parche=texture(earth,p*.0113).g;
  asphalt+=step((max(abs(p.x),abs(p.y))>69.)?12.:4.,max(dist.x,dist.y))*markings*vec3(.62,.45,.21)*(.49+green.r);
- vec3 soil=mix(dirt*vec3(1.4,1.21,.99),green*vec3(.93,1.22,.85),grass);
+ vec3 soil=mix(dirt*vec3(.8,.76,.66),green*vec3(.95,1.15,.72),max(grass,.4));
  float yard=1.-smoothstep(12.,21.,max(dist.x,dist.y));
  soil=mix(soil,concrete*vec3(.75,.68,.55),yard*.77);
  vec3 oc=texture(contact,p/360.+.5).rgb;
@@ -39,12 +42,14 @@ void fragment(){
  float tire=1.-smoothstep(.13,.32,abs(abs(lane-1.53)-.54));
  asphalt*=.77+.35*stain-.16*tire;
  float edge=smoothstep(2.17,3.21,lane);
- asphalt=mix(asphalt,dirt*1.3,edge*stain*.6);
+ asphalt=mix(asphalt,dirt*.85,edge*stain*.6);
  soil=mix(soil,concrete*vec3(.57,.56,.52),city*.67);
  float contact_light=mix(oc.r*mix(1.,oc.g,.73),1.,outer);
  // El camino desemboca en el patio del refugio. En las otras cabeceras se interrumpe el rayado.
  float patio=1.-smoothstep(9.,13.,max(abs(p.x),abs(p.y-112.)*.98)+.75*stain);
- soil=mix(soil,dirt*vec3(1.36,1.19,.8)+concrete*.14,patio);
+ soil=mix(soil,dirt*vec3(.74,.68,.55)+concrete*.12,patio);
+ float invade=smoothstep(.0,.2,parche-.47+.62*grieta+.34*smoothstep(1.7,3.4,lane)-.2*(1.-green.g));
+ asphalt=mix(asphalt,mix(dirt*.95,green*vec3(.86,1.06,.7),.62),invade*.9);
  vec3 surface=mix(asphalt,soil,max(verge,patio));
  ALBEDO=surface*mix(.62+.36*a,1.,city)*contact_light;
  float basin=(wet+frost>.001)?sin(p.x*.7+sin(p.y*.73)*1.52)+sin(p.y*1.22+p.x*.22):0.;

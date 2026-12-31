@@ -9,12 +9,15 @@ var a
 var terrain
 var biome = preload("res://Horizonte293.gd").new()
 const ROOT = "res://valle/"
+const AB = preload("res://Abandono07.gd")
+var abandono = AB.new()
 const GROUND = ["forest_ground_04_Diffuse.jpg", "forest_Diffuse.jpg", "Concrete034_1K-JPG_Color.jpg"]
 const WALLS = ["pine_bark_Diffuse.jpg", "MetalPlates004_1K-JPG_Color.jpg", "Concrete034_1K-JPG_Color.jpg"]
 const COLOR = ["53dfed", "e4ae5f", "9abbbb", "fb7a65", "ffbe6e", "ee9366", "8fe4a2", "ffbf55", "ffbf55", "ffbf55", "60ffe3", "ffc269", "90f6e3"]
 func assets():
 	var list = ["res://era/cielo5.jpg", "res://era/cielo6.jpg", "res://huellas/pino.png", ROOT + "cuenca.glb", ROOT + "sombra.png", "res://Fronda.png", "res://Luz.png", "res://pine_bark_nor_gl.jpg"]
 	for f in GROUND + WALLS: list.append("res://" + f)
+	list.append_array(AB.recursos())
 	return list
 static func lane(x):
 	return absf(wrapf(x, -50.0, 50.0))
@@ -39,6 +42,8 @@ func foot(p):
 	if absf(p.z - 50.0) < 6.0 and lane(p.x) < 3.0: return "wood"
 	return "stone" if minf(lane(p.x), lane(p.z)) < 3.5 else "grass"
 static func suelo(s): return "res://atmosfera/suelo%d.scn" % (2 if s.ridge295 else (1 if s.town294 else 0))
+var noche07 = 0.0
+var ambar07 = 0.0
 var tiles = []
 var lit
 var cheap
@@ -54,6 +59,7 @@ func ground():
 	terrain = ShaderMaterial.new()
 	terrain.shader = preload("res://valle/Camino.gdshader")
 	for i in 3: terrain.set_shader_parameter(["earth", "moss", "tarmac"][i], load("res://" + GROUND[i]))
+	AB.suelo(terrain)
 	terrain.set_shader_parameter("shade", load(ROOT + "sombra.png"))
 	terrain.set_shader_parameter("contact", load("res://huellas/piso%d.png" % (7 if g.wild.town294 else 6)))
 	terrain.set_shader_parameter("urban", g.wild.town294)
@@ -83,18 +89,27 @@ func build(world):
 	sky.shader = preload("res://valle/Cielo.gdshader")
 	sky.set_shader_parameter("montes", load("res://era/cielo5.jpg"))
 	sky.set_shader_parameter("ridge", load("res://era/cielo6.jpg"))
+	sky.set_shader_parameter("ruinas", load("res://verde/ruinas.png"))
+	a.atmosphere.adjustment_saturation = 1.06
+	a.atmosphere.adjustment_contrast = 1.1
+	a.atmosphere.adjustment_brightness = 1.06
 	a.atmosphere.sky.radiance_size = Sky.RADIANCE_SIZE_64
 	a.atmosphere.sky.sky_material = sky
 	a.district294 = preload("res://Huella294.gd").new()
 	a.district294.install(a, 7, g.wild.town294)
 	ground()
 	var scene = load(ROOT + "cuenca.glb").instantiate()
+	var autos07 = data.grid.filter(func(r): return absf(r[3] - 2.32) < 0.01 and absf(r[5] - 4.8) < 0.1)
+	var t07 = Time.get_ticks_msec()
+	AB.limpiar(scene, autos07)
+	if g.in_test: print("CARGA07 limpiar ", Time.get_ticks_msec() - t07, " ms")
 	a.add_child(scene)
 	var skin = ShaderMaterial.new()
 	pueblo = skin
 	bases.clear()
 	skin.shader = preload("res://valle/Pueblo.gdshader")
 	for i in 3: skin.set_shader_parameter(["oak", "iron", "plaster"][i], load("res://" + WALLS[i]))
+	AB.muro(skin, 0.95)
 	for m in scene.get_children():
 		if m is MeshInstance3D:
 			bases.append(m)
@@ -141,6 +156,9 @@ func build(world):
 		rods.append(light)
 	a.batch()
 	g.wild.t.map.build(a, g.wild.t)
+	t07 = Time.get_ticks_msec()
+	abandono.montar(a, g.wild.t, autos07)
+	if g.in_test: print("CARGA07 montar ", Time.get_ticks_msec() - t07, " ms  autos ", abandono.chatarra.size(), "  zonas de hiedra ", abandono.cortinas.size())
 	relieve = preload("res://Sierra295.gd").new()
 	relieve.build(a, g.wild)
 	detail295(a.active_detail)
@@ -164,6 +182,7 @@ func detail295(value):
 	for tile in tiles:
 		if is_instance_valid(tile): tile.visibility_range_end = [234.0, 266.0, 324.0, 383.0, 421.0][value]
 	if relieve: relieve.quality(value)
+	if abandono.hojas: abandono.detalle(value)
 func chest(row):
 	var i = int(row[2])
 	var n = Node3D.new()
@@ -193,6 +212,7 @@ func light(time):
 	var t = fposmod(time, 600.0)
 	var n = smoothstep(387.0, 449.0, t) * (1.0 - smoothstep(554.0, 600.0, t))
 	var amber = 1.0 - smoothstep(0.0, 62.0, minf(absf(t - 395.0), minf(t, 600.0 - t)))
+	noche07 = n; ambar07 = amber
 	var noon = clampf(t / 420.0, 0.0, 1.0)
 	var theta = lerpf(-1.15, 1.15, noon)
 	sky.set_shader_parameter("star", Vector3(sin(theta), 0.145 + 0.66 * sin(noon * PI), -cos(theta)))
@@ -203,12 +223,13 @@ func light(time):
 	cheap.set_shader_parameter("night", n)
 	cheap.set_shader_parameter("amber", amber)
 	sky.set_shader_parameter("amber", amber)
-	a.atmosphere.fog_density = lerpf(0.0048, 0.013, n) + amber * 0.001
-	a.atmosphere.fog_light_energy = 0.74
-	a.atmosphere.fog_light_color = Color("9fb6b3").lerp(Color("ff9954"), amber * 0.73).lerp(Color("132039"), n)
-	a.atmosphere.ambient_light_color = Color("c2d3dc").lerp(Color("79a0d9"), n)
-	a.atmosphere.ambient_light_energy = 0.46 - .14 * n
-	a.sun.light_energy = 0.77 - .55 * n
+	a.atmosphere.fog_density = lerpf(0.0072, 0.013, n) + amber * 0.0012
+	a.atmosphere.fog_light_energy = 0.86
+	a.atmosphere.fog_sun_scatter = 0.22 * (1.0 - n)
+	a.atmosphere.fog_light_color = Color("c3c6a4").lerp(Color("f59a55"), amber * 0.7).lerp(Color("132039"), n)
+	a.atmosphere.ambient_light_color = Color("d3dcc8").lerp(Color("79a0d9"), n)
+	a.atmosphere.ambient_light_energy = 0.55 - .21 * n
+	a.sun.light_energy = 1.02 - .8 * n
 	if relieve: relieve.time(n, amber)
-	a.sun.light_color = Color("fff1cc").lerp(Color("ff9a54"), amber).lerp(Color("7592dd"), n)
+	a.sun.light_color = Color("ffe9b4").lerp(Color("ff9a54"), amber).lerp(Color("7592dd"), n)
 	a.sun.rotation_degrees = Vector3(-19.0 - 40.0 * sin(noon * PI), -180.0 - theta * 42.0, 0.0)

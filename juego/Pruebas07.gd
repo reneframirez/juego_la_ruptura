@@ -44,6 +44,12 @@ func start(game, arg):
 	if arg.begins_with("qa07-carrera"):
 		await carrera(int(arg.right(1)))
 		return
+	if arg == "qa07-super-host" or arg == "qa07-super-cliente":
+		await lan_super(arg == "qa07-super-host")
+		return
+	if arg.begins_with("qa07-valle"):
+		await valle(int(arg.right(1)))
+		return
 	if arg == "qa07-vista":
 		await vista()
 		return
@@ -63,10 +69,10 @@ func start(game, arg):
 	else: await movimiento()
 	print("RESULTADO07 ", arg, " fallos=", failures)
 	get_tree().quit(1 if failures else 0)
-func cargar():
+func cargar(fase = 5):
 	# Con --fixed-fps el reloj del juego corre mas que la carga; se espera en tiempo real
 	var tope = Time.get_ticks_msec() + 45000
-	while g.phase != 5 or g.busy or g.pending or g.ui.loadbox.visible or not g.peers.has(1):
+	while g.phase != fase or g.busy or g.pending or g.ui.loadbox.visible or not g.peers.has(1):
 		if Time.get_ticks_msec() > tope:
 			printerr("TIMEOUT de carga"); get_tree().quit(1); return
 		OS.delay_msec(3)
@@ -478,3 +484,64 @@ func vista():
 	await delay(1.2)
 	await foto("final")
 	get_tree().quit()
+
+const MIRADORES = [["refugio", 4.0, 106.0, 0.35, -0.05], ["carretera", 1.2, 88.0, 0.0, 0.0], ["cruce", 5.0, 14.0, 0.7, 0.0], ["mercado", 92.0, 118.0, -0.6, 0.0], ["bosque", -38.0, 62.0, 0.9, 0.0], ["hospital", -184.0, 24.0, 0.45, 0.02], ["skyline", 30.0, 100.0, 1.57, 0.06], ["ocaso", 1.0, 82.0, 0.0, 0.02], ["noche", 1.0, 82.0, 0.0, 0.0]]
+func valle(nivel):
+	# Recorrido por Valle Cero con capturas y carga de dibujo por mirador
+	seed(26)
+	g.quality.limit = 0
+	g.wild.start(false)
+	await cargar(7)
+	p = g.peers[1]
+	g.quality.active = nivel
+	g.quality.apply()
+	g.wild.elapsed = 330.0
+	g.wild.t.rules[16] = 1
+	for f in MIRADORES:
+		p.protect = 9999.0
+		p.hp = 100
+		if f[0] == "ocaso": g.wild.elapsed = g.wild.daylight() * 0.96
+		if f[0] == "noche": g.wild.elapsed = g.wild.daylight() + (g.wild.span() - g.wild.daylight()) * 0.5
+		p.body.position = g.wild.t.map.at(f[1], f[2]) + Vector3.UP * 0.4
+		p.dest = p.body.position
+		g.yaw = f[3]; g.pitch = f[4]; p.yaw = f[3]; p.pitch = f[4]
+		for m in g.mobs.values(): if m.has("body") and is_instance_valid(m.body): m.body.position.y -= 60.0
+		await delay(2.0)
+		await foto("%s%d" % [f[0], nivel])
+		print("FOTO carga %s  dibujos %d  triangulos %d k" % [f[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+	get_tree().quit()
+
+func lan_super(anfitrion):
+	# Supervivencia en dos copias: mismo mundo, mismos autos y mismas colisiones
+	if anfitrion:
+		g.wild.start(true)
+		assert_ok(await esperar(func(): return g.roster.size() >= 2, 25), "Entra el invitado")
+		await delay(0.5)
+		g.wild.begin()
+	else:
+		await delay(2.0)
+		g.ui.address.text = "127.0.0.1"
+		g.join()
+	assert_ok(await esperar(func(): return g.phase == 7 and not g.busy and not g.pending and g.peers.size() >= 2, 40), "Mundo cargado")
+	await delay(1.0)
+	var ab = g.wild.world.abandono
+	var firma = 0
+	for m in ab.chatarra: firma = hash([firma, m.position.snapped(Vector3.ONE * 0.01), m.mesh.get_aabb().size.snapped(Vector3.ONE * 0.01)])
+	print("OK Firma del mundo ", firma, " autos ", ab.chatarra.size(), " colisiones ", g.wild.world.a.get_children().filter(func(n): return n is StaticBody3D).size())
+	assert_ok(ab.chatarra.size() > 50 and ab.cortinas.size() > 5, "Autos e hiedra puestos")
+	var yo = g.peers[g.local_id]
+	var sitio = Vector3(6.0, 0.4, 70.0)
+	if anfitrion:
+		for o in g.peers.values(): o.protect = 9999.0
+		var inv = g.peers.values().filter(func(o): return o.slot == 1)[0]
+		inv.body.position = sitio
+		assert_ok(await esperar(func(): return inv.body.position.z < 66.0, 14), "El anfitrion ve caminar al invitado  %s" % inv.body.position)
+		await delay(2.0)
+	else:
+		assert_ok(await esperar(func(): return yo.body.position.distance_to(sitio) < 2.5, 14), "Recibe su posicion")
+		g.yaw = 0.0
+		push_key(KEY_W, true)
+		assert_ok(await esperar(func(): return yo.body.position.z < 66.0, 10), "El invitado camina  %s" % yo.body.position)
+		push_key(KEY_W, false)
+		await delay(0.5)
+	cerrar("super-lan")

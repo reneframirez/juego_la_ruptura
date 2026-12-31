@@ -89,6 +89,8 @@ func install(world, which, modern = false):
 	simple.shader = preload("res://atmosfera/Distancia.gdshader")
 	simple.set_shader_parameter("atlas", load("res://atmosfera/patina.png"))
 	skin.set_shader_parameter("patina", load("res://atmosfera/patina.png"))
+	preload("res://Abandono07.gd").muro(skin)
+	preload("res://Abandono07.gd").muro(simple)
 	atlas = store_assets("casas")
 	distant = store_assets("lejos")
 	add_map("valle")

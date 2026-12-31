@@ -9,6 +9,19 @@ uniform float mojado=0.0;
 uniform float nieve=0.0;
 uniform sampler2D patina:repeat_enable,filter_linear_mipmap;
 uniform bool corto=false;
+uniform float verde=0.;
+uniform sampler2D hiedra:source_color,filter_linear_mipmap,repeat_enable;
+uniform sampler2D manto:filter_linear_mipmap,repeat_enable;
+// Hiedra que sube desde el suelo, manchas sueltas y musgo en los techos
+vec4 trepadora(vec2 plano,float alto,float techo){
+ vec4 h=texture(hiedra,plano*.43);
+ vec2 n=texture(manto,plano*vec2(.021,.013)+.37).rb;
+ float masa=(n.x-.5)*2.1+(n.y-.5)*.9;
+ float cubre=masa+.33-.115*alto+.5*techo+.3*exp(-alto*1.6);
+ float m=smoothstep(-.03,.06,cubre*verde-(1.-h.a)*.5-.5*(1.-verde));
+ float sombra=smoothstep(-.34,.0,cubre*verde-(1.-h.a)*.5-.5*(1.-verde))*verde;
+ return vec4(h.rgb*mix(vec3(.74,.86,.62),vec3(1.05,1.0,.66),n.y),m+min(.0,sombra));
+}
 varying vec3 lugar;
 varying vec3 eje;
 varying vec2 plano;
@@ -91,6 +104,10 @@ void fragment(){
   v*=.32+1.84*texture(madera,uv*vec2(.64,3.45)).rgb;
   v*=1.-.37*smoothstep(.43,.49,h);
  }else{v*=.62+.66*enlucido;}
+ if(verde>0. && !(c>.79 && c<.886) && c<.963){
+  vec4 h=trepadora(plano,y,max(0.,eje.y));
+  v=mix(v,h.rgb*.95,h.a);asp=mix(asp,1.,h.a);metal*=1.-h.a;luz*=1.-h.a;
+ }
  float damp=mojado*(.57+.35*grime);
  float dust=1.-smoothstep(.01,.98,y);
  float frost=nieve*smoothstep(.56,.87,eje.y);

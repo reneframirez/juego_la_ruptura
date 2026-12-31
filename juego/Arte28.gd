@@ -77,6 +77,9 @@ func create(parent, key, p = Vector3.ZERO, angle = 0.0):
 			leaves.set_shader_parameter("seco", key == "pino_1")
 			conifer294[key] = leaves
 		m.material_override = conifer294[key]
+	elif key in ["auto_0", "auto_1", "auto_4", "auto_5"]:
+		m.mesh = preload("res://Chatarra07.gd").malla(int(key.right(1)), int(key.right(1)))
+		m.material_override = preload("res://Chatarra07.gd").material(0.25)
 	else: m.material_override = mat
 	m.position = p
 	m.rotation.y = angle

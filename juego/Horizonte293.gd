@@ -36,24 +36,19 @@ func grow(a, camino, water):
 	terrain = camino; pond = water; sky = a.atmosphere.sky.sky_material
 	sky.set_shader_parameter("vapor", clouds())
 	grass = ShaderMaterial.new()
-	grass.shader = preload("res://Pradera293.gdshader")
+	grass.shader = preload("res://verde/Matas.gdshader")
+	grass.set_shader_parameter("hojas", load("res://verde/matas.png"))
 	patches.clear(); queue.clear()
 	last_key = Vector2i(9999, 9999); style = -1
 	wet = 0.0; ice = 0.0; haze = 0.0; cover_time = 0.0; tick = 0.0
 	var st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_material(grass)
-	for j in 9:
-		var axis = Vector3(cos(j * 2.4), 0, sin(j * 2.4))
-		var tangent = Vector3(-axis.z, 0, axis.x) * 0.042
-		var root = axis * 0.044 * (j % 5)
-		var top = root + Vector3.UP * (0.28 + 0.105 * (j % 4)) + axis * (0.14 + 0.05 * (j % 3))
-		for corner in [root - tangent, root + tangent, top]:
-			var tip = 1.0 if corner == top else 0.0
-			st.set_uv(Vector2(0, tip))
-			st.set_normal((axis * 0.38 + Vector3.UP).normalized())
-			st.set_color(Color(["829143", "a7a453", "64874e", "d8ba76"][j % 4]))
-			st.add_vertex(corner)
+	for giro in [0.0, 1.62]:
+		var eje = Vector3(cos(giro), 0, sin(giro))
+		for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+			st.set_uv(Vector2(q[0], 1.0 - q[1])); st.set_normal(Vector3.UP)
+			st.add_vertex(eje * (q[0] - 0.5) + Vector3.UP * q[1])
 	meadow = st.commit()
 	make_flock()
 	frost = CPUParticles3D.new()
@@ -99,7 +94,8 @@ func patch(key, amount):
 		var z = origin.z + dz
 		var bank = absf(z - 50.0 - sin(x * PI / 50.0) * 4.0)
 		var road = minf(absf(wrapf(x, -50.0, 50.0)), absf(wrapf(z, -50.0, 50.0)))
-		if road < 3.48 or bank < 4.98: continue
+		var suelta = road < 3.48
+		if bank < 4.98 or (suelta and (rng.randf() > 0.42 or road < 0.4)): continue
 		if world.get_parent().wild.town294 and preload("res://Huella294.gd").occupied(x, z): continue
 		if world.get_parent().wild.ridge295:
 			var h295 = preload("res://Altura295.gd")
@@ -107,26 +103,35 @@ func patch(key, amount):
 		if world.red and world.red.is_in_bounds(roundi(x), roundi(z)) and world.red.is_point_solid(Vector2i(roundi(x), roundi(z))): continue
 		var pos = Vector3(dx, preload("res://Cuenca26.gd").elev(x, z, world.get_parent().wild.town294, world.get_parent().wild.ridge295) - .048, dz)
 		var n = sin(x * 0.375 + sin(z * 0.31)) + sin(z * 0.26 + x * 0.134)
-		var length = rng.randf_range(0.42, 1.02) * (1.0 if n > 0.16 else 0.51)
-		if bank < 7.8: length *= 2.2
-		transforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(1.0, length, 1.0)), pos))
+		# Celda: 0 pasto alto, 1 maleza con flores, 2 arbusto
+		var dado = rng.randf()
+		var celda = 1 if dado < 0.34 else (2 if dado > 0.88 else 0)
+		var alto = [rng.randf_range(0.55, 1.0), rng.randf_range(0.42, 0.72), rng.randf_range(0.7, 1.15)][celda] * (1.12 if n > 0.16 else 0.78)
+		if road < 6.2 and not suelta: alto *= 1.12
+		if suelta: celda = 1 if dado < 0.6 else 0; alto = rng.randf_range(0.22, 0.42)
+		if bank < 7.8: celda = 0; alto *= 1.45
+		var ancho = alto * rng.randf_range(1.25, 1.75)
+		pos.y -= 0.03
+		transforms.append([Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(ancho, alto, ancho)), pos), Color(celda % 2, floori(celda / 2.0), clampf(0.5 + n * 0.3 + rng.randf_range(-.2, 0.2), 0.0, 1.0), 0)])
 	var group = MultiMeshInstance3D.new()
 	var mm = MultiMesh.new()
-	mm.mesh = meadow; mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = meadow; mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
 	mm.instance_count = transforms.size()
-	for j in transforms.size(): mm.set_instance_transform(j, transforms[j])
+	for j in transforms.size():
+		mm.set_instance_transform(j, transforms[j][0])
+		mm.set_instance_custom_data(j, transforms[j][1])
 	group.multimesh = mm
 	group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(group)
 	group.position = origin; patches[key] = group
 func visit(pos, q):
 	var center = Vector2i(floori(pos.x / 14.0), floori(pos.z / 14.0))
-	var radius = [1, 1, 2, 2, 3][q]
+	var radius = [1, 2, 2, 3, 3][q]
 	if style != q:
 		for n in patches.values(): n.queue_free()
 		patches.clear()
 		frost.amount = [34, 64, 119, 175, 226][q]
-		grass.set_shader_parameter("reach", [13.0, 14.0, 27.0, 28.0, 40.0][q])
+		grass.set_shader_parameter("alcance", [14.0, 28.0, 28.0, 42.0, 42.0][q])
 	if center != last_key or style != q:
 		style = q; last_key = center; queue.clear()
 		for k in patches.keys():
@@ -138,7 +143,7 @@ func visit(pos, q):
 				var cell = center + Vector2i(x, z)
 				if not patches.has(cell): queue.append(cell)
 		queue.sort_custom(func(a, b): return a.distance_squared_to(center) < b.distance_squared_to(center))
-	if queue.size(): patch(queue.pop_front(), [12, 30, 72, 131, 183][q])
+	if queue.size(): patch(queue.pop_front(), [34, 74, 104, 128, 170][q])
 func air(p, t, dt):
 	var g = t.g
 	var pos = g.cam.position
@@ -164,8 +169,12 @@ func air(p, t, dt):
 	ice = move_toward(ice, 1.0 if weather == 5 else 0.0, 0.029)
 	wet = move_toward(wet, 1.0 if weather in [2, 3] else 0.0, 0.041 if weather in [2, 3] else 0.009)
 	haze = move_toward(haze, [0.0, 0.44, 0.65, 0.91, 0.7, 0.38][weather], 0.084)
-	grass.set_shader_parameter("wind", 0.55 + haze * 1.94)
-	grass.set_shader_parameter("frost", ice)
+	var n07 = t.s.world.noche07; var am07 = t.s.world.ambar07
+	var sol07 = Vector3(1.02, 1.0, 0.9).lerp(Vector3(1.2, 0.8, 0.5), am07) * Vector3(1, 1, 1).lerp(Vector3(0.2, 0.29, 0.48), n07) * (1.0 - 0.3 * haze)
+	grass.set_shader_parameter("viento", 0.7 + haze * 1.9)
+	grass.set_shader_parameter("escarcha", ice)
+	grass.set_shader_parameter("sol", sol07)
+	t.s.world.abandono.aire(pos, weather in [0, 1] and not canopy, n07, 0.6 + haze, ice, sol07)
 	terrain.set_shader_parameter("wet", wet)
 	terrain.set_shader_parameter("frost", ice)
 	pond.set_shader_parameter("rain", wet)
