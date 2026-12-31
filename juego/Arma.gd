@@ -1,6 +1,52 @@
 extends Node3D
 const FACTORY = preload("res://Forja292.gd")
 var model_id = 0
+# 0.8: el fusil (1) y las manos usan modelos detallados de ocaso08
+const NUEVO = "res://ocaso08/"
+static var modelos = {}
+static var acabado
+var panel
+static func modelo(n):
+	if modelos.is_empty():
+		modelos = load(NUEVO + "fusil.res").get_meta("mallas")
+		acabado = ShaderMaterial.new()
+		acabado.shader = load(NUEVO + "Fusil.gdshader")
+		var t = Texture2DArray.new()
+		var l = load(NUEVO + "pulido.res").get_meta("capas")
+		if OS.has_environment("LR_SIN_BC"):
+			for i in l: i.decompress()
+		t.create_from_images(l)
+		acabado.set_shader_parameter("pulido", t)
+		acabado.set_shader_parameter("ao", load(NUEVO + "fusil_ao.res"))
+		for k in modelos: modelos[k].surface_set_material(0, acabado)
+	return modelos[n]
+func pieza08(n):
+	var item = MeshInstance3D.new()
+	item.mesh = modelo(n)
+	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(item)
+	return item
+func fusil08():
+	core = pieza08("nucleo")
+	mag = pieza08("cargador")
+	slide = pieza08("corredera")
+	pieza08("mira%d" % (code % 3))
+	pieza08("boca%d" % (int(code / 3) % 3))
+	grip = pieza08("agarre%d" % int(code / 9))
+	panel = pieza08("panel")
+	panel.material_override = ShaderMaterial.new()
+	panel.material_override.shader = load(NUEVO + "Panel.gdshader")
+	if code % 3 == 1:
+		var vidrio = MeshInstance3D.new()
+		vidrio.mesh = QuadMesh.new()
+		vidrio.mesh.size = Vector2(0.058, 0.066)
+		vidrio.position = Vector3(0, 0.12, -.045)
+		vidrio.material_override = ShaderMaterial.new()
+		vidrio.material_override.shader = load(NUEVO + "Lente.gdshader")
+		vidrio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(vidrio)
+func municion(parte):
+	if panel: panel.material_override.set_shader_parameter("carga", parte)
 var core
 var mag
 var slide
@@ -19,12 +65,14 @@ func piece(part, n = 0):
 func mount(world, w, kit = -1, hands = false, paint = ""):
 	model_id = w
 	code = kit if kit >= 0 else defaults(w)
-	core = piece(0)
-	mag = piece(1)
-	slide = piece(2)
-	piece(3, code % 3)
-	piece(4, int(code / 3) % 3)
-	grip = piece(5, int(code / 9))
+	if w == 1 and hands: fusil08()
+	else:
+		core = piece(0)
+		mag = piece(1)
+		slide = piece(2)
+		piece(3, code % 3)
+		piece(4, int(code / 3) % 3)
+		grip = piece(5, int(code / 9))
 	tip = FACTORY.TIP[w] + [0.019, 0.102, 0.245][int(code / 3) % 3]
 	if paint != "":
 		var mat = core.mesh.surface_get_material(0).duplicate()
@@ -133,78 +181,11 @@ func cycle_reload(t, kick):
 
 var forearm_mesh
 static var gloves = { }
-func sweep(mesh, points, radii, shade):
-	var tangent = Vector3.FORWARD
-	for i in range(points.size() - 1):
-		var dir = (points[i + 1] - points[i]).normalized()
-		var edge = dir.cross(Vector3.UP if absf(dir.y) < 0.92 else Vector3.FORWARD).normalized()
-		if i > 0 and tangent.dot(edge) < 0: edge = -edge
-		tangent = edge
-		var up = dir.cross(edge)
-		for j in 12:
-			for t in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
-				var end = i + t.x
-				var theta = (j + t.y) * TAU / 12.0
-				var n = cos(theta) * edge + sin(theta) * up
-				mesh.set_normal(n)
-				mesh.set_color(Color(shade))
-				mesh.add_vertex(points[end] + n * radii[end])
 func gloves09():
-	if not gloves.has(0):
-		var gl = SurfaceTool.new()
-		gl.begin(Mesh.PRIMITIVE_TRIANGLES)
-
-		sweep(gl, [Vector3(-.287, -.257, 0.169), Vector3(-.207, -.203, -.097), Vector3(-.142, -.13, -.278), Vector3(-.101, -.098, -.348)], [0.094, 0.081, 0.074, 0.057], "37413c")
-		for j in 4:
-			var q = Vector3(-.14 + 0.011 * j, -.13 + 0.008 * j, -.272 - .018 * j)
-			sweep(gl, [q, q + Vector3(0.009, 0.006, -.016)], [0.077, 0.077], "30261f" if j == 2 else "191e1f")
-		for j in 3:
-			var cuff = Vector3(-.187 + j * 0.009, -.18 + j * 0.008, -.141 - j * 0.02)
-			sweep(gl, [cuff, cuff + Vector3(0.006, 0.006, -.016)], [0.089, 0.089], "261f19" if j != 1 else "86633b")
-		for j in 5:
-			var seam = Vector3(-.253 + 0.015 * j, -.211 + 0.012 * j, 0.087 - .041 * j)
-			sweep(gl, [seam, seam + Vector3(0.002, 0.003, -.01)], [0.093 - j * 0.001, 0.093 - j * 0.001], "242e2a")
-		sweep(gl, [Vector3(-.106, -.105, -.323), Vector3(-.077, -.071, -.391), Vector3(-.047, -.063, -.453)], [0.055, 0.065, 0.044], "262a29")
-		for j in 4:
-			var z = -.361 - .031 * j
-			var q = Vector3(-.068, -.075, z)
-			sweep(gl, [q, q + Vector3(0.069, -.011, 0), q + Vector3(0.117, 0.013, 0), q + Vector3(0.13, 0.058, 0)], [0.019, 0.019, 0.016, 0.012], "222423")
-		sweep(gl, [Vector3(-.103, -.067, -.362), Vector3(-.092, 0.008, -.396), Vector3(-.054, 0.039, -.451), Vector3(-.037, 0.042, -.475)], [0.032, 0.024, 0.022, 0.011], "453324")
-		sweep(gl, [Vector3(-.114, -.069, -.368), Vector3(-.104, -.034, -.411)], [0.026, 0.022], "181c1a")
-		gl.index()
-		var m = gl.commit()
-		var fabric = ShaderMaterial.new()
-		fabric.shader = preload("res://Guante.gdshader")
-		fabric.set_shader_parameter("atlas", preload("res://Taller09.png"))
-		m.surface_set_material(0, fabric)
-		gloves[0] = m
-	forearm_mesh = MeshInstance3D.new()
-	forearm_mesh.mesh = gloves[0]
-	add_child(forearm_mesh)
+	gloves[0] = modelo("izquierda")
+	forearm_mesh = pieza08("izquierda")
 
 
-
-func operator27(design):
-	if not gloves.has(1):
-		var gl = SurfaceTool.new()
-		gl.begin(Mesh.PRIMITIVE_TRIANGLES)
-		sweep(gl, [Vector3(0.223, -.235, 0.29), Vector3(0.131, -.176, 0.166), Vector3(0.054, -.142, 0.082), Vector3(0.046, -.098, 0.029)], [0.104, 0.09, 0.067, 0.06], "313c44")
-		sweep(gl, [Vector3(0.065, -.159, 0.095), Vector3(0.052, -.089, 0.033), Vector3(0.032, -.058, -.021)], [0.059, 0.061, 0.036], "272c32")
-		sweep(gl, [Vector3(0.029, -.099, 0.084), Vector3(-.039, -.055, 0.072), Vector3(-.051, -.045, -.018)], [0.031, 0.023, 0.017], "61513b")
-		for i in 4:
-			var q = Vector3(0.05, -.056 - i * 0.029, 0.027)
-			sweep(gl, [q, q + Vector3(0.012, 0.004, -.071), q + Vector3(-.025, 0.005, -.095), q + Vector3(-.08, 0.009, -.087)], [0.018, 0.018, 0.015, 0.012], "20272c" if i != 0 else "493e32")
-		for j in 4:
-			var v = Vector3(0.086, -.159, 0.117) + Vector3(0.009, -.005, 0.011) * j
-			sweep(gl, [v, v + Vector3(0.011, -.005, 0.012)], [0.09, 0.091], "97633a" if j == 2 else "191f24")
-		gl.index()
-		var mesh = gl.commit()
-		var leather = ShaderMaterial.new()
-		leather.shader = preload("res://Guante.gdshader")
-		leather.set_shader_parameter("atlas", preload("res://Taller09.png"))
-		mesh.surface_set_material(0, leather)
-		gloves[1] = mesh
-	var glove = MeshInstance3D.new()
-	glove.mesh = gloves[1]
-	glove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(glove)
+func operator27(_design):
+	gloves[1] = modelo("derecha")
+	pieza08("derecha")

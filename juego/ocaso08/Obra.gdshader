@@ -1,0 +1,71 @@
+shader_type spatial;
+// Escenario horneado: capas de material x carta de luz (rgb rebotes, a sol) + brillo del sol y reflejo del cielo.
+render_mode unshaded, shadows_disabled;
+uniform sampler2DArray color_capas : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray relieve : filter_linear_mipmap, repeat_enable;
+uniform sampler2D luz : filter_linear, repeat_disable;
+uniform sampler2D cielo : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D manchas : filter_linear_mipmap, repeat_enable;
+uniform int nivel = 1;
+uniform float exposicion = 1.12;
+uniform vec3 sol = vec3(.521, .455, -.722);
+uniform vec3 color_sol = vec3(2.1, 1.449, .945);
+uniform float brillo_neon = 2.2;
+varying vec3 wp;
+varying vec3 wn;
+varying flat int capa;
+varying vec3 tinte;
+void vertex(){
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	wn = NORMAL;
+	capa = int(COLOR.a * 15. + .5);
+	tinte = COLOR.rgb * COLOR.rgb;
+}
+void fragment(){
+	if(capa == 15){ ALBEDO = (tinte * .75 + .25 * tinte.g) * brillo_neon; }
+	else {
+		vec3 n = normalize(wn), V = normalize(CAMERA_POSITION_WORLD - wp);
+		vec4 L = texture(luz, UV2); L *= L; vec3 ind = L.rgb * 4.; float s = L.a;
+		ind = mix(ind, vec3(dot(ind, vec3(.3, .5, .2))), .18); ind += vec3(.150, .165, .205) * exp(-6. * dot(ind, vec3(.33)));
+		vec3 alb = texture(color_capas, vec3(UV, float(capa))).rgb * 3. * tinte;
+		// variacion grande: rompe la repeticion y ensucia
+		vec2 pg = abs(n.y) > .7 ? wp.xz : vec2(wp.x + wp.z, wp.y);
+		float g = texture(manchas, pg * .021).r;
+		alb *= .72 + .56 * g;
+		vec3 spec = vec3(0.);
+		if(nivel > 0){
+			vec4 r = texture(relieve, vec3(UV, float(capa)));
+			vec2 d = (r.xy * 2. - 1.);
+			bool metal = capa == 3 || capa == 8;
+			float agua = 0.;
+			if((capa == 2 || capa == 8) && n.y > .93){
+				agua = smoothstep(.58, .70, texture(manchas, wp.xz * .013 + .37).g + (.5 - r.a) * .16);
+				d *= 1. - agua; alb *= 1. - .5 * agua;
+			}
+			vec3 an = abs(n); vec3 T, U;
+			if(an.y > .7){ T = vec3(1., 0., 0.); U = vec3(0., 0., -1.); }
+			else if(an.x > an.z){ T = vec3(0., 0., -sign(n.x)); U = vec3(0., 1., 0.); }
+			else { T = vec3(sign(n.z), 0., 0.); U = vec3(0., 1., 0.); }
+			vec3 m = normalize(n * max(r.x, .75) + (T * d.x + U * d.y) * 1.15);
+			float a = max(dot(n, sol), .12);
+			s *= clamp(dot(m, sol) / a, 0., 2.2);
+			ind *= clamp(1. + dot(m - n, vec3(.25, .9, -.35)) * .9, .35, 1.7);
+			alb *= mix(1., .55 + .6 * r.a, .7);
+			float ru = mix(clamp(r.z, .22, 1.), .05, agua); if(metal) ru = mix(ru * .85, .05, agua);
+			vec3 R = reflect(-V, m); float nv = clamp(dot(m, V), 0., 1.);
+			float F = mix(metal ? .16 : .03, 1., pow(1. - nv, 5.) * (1. - ru * .8));
+			float ocl = clamp(dot(ind, vec3(.5)) * 1.1, 0., 1.);
+			vec2 tc = vec2(.5 + atan(R.x, -R.z) * .15915494, clamp(.9 - abs(R.y) * .869565, .01, .88));
+			vec3 env = textureLod(cielo, tc, 1. + ru * 7.).rgb;
+			spec = env * env * 1.6 * F * ocl * (1. - ru * .55);
+			vec3 H = normalize(V + sol); float e = exp2(10. * (1. - ru) + 1.);
+			spec += color_sol * s * pow(max(dot(m, H), 0.), e) * (e + 8.) * .04 * (metal ? .35 : .06 + .3 * agua);
+			if(metal) alb *= .85;
+		}
+		vec3 c = (alb * (ind + color_sol * s) + spec) * exposicion;
+		// hombro suave: el sol no quema la piedra clara
+		float l = max(c.r, max(c.g, c.b));
+		if(l > .5) c *= (.5 + .46 * (1. - exp((.5 - l) * 1.7))) / l;
+		ALBEDO = c;
+	}
+}

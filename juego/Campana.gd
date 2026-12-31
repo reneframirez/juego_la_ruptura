@@ -3241,6 +3241,9 @@ func _process(dt):
 		var click = sin(PI * smoothstep(0.63, 0.73, stage))
 		gun.position += Vector3(-.028, 0.024, -.012) * raise_hand + Vector3(0, 0.004, -.004) * click
 		gun.rotation += Vector3(0.18, -.087, 0.093) * raise_hand + Vector3(0.026, 0, -.051) * click
+	if p.weapon == 1 and p.load > 0 and extra.panel:  # el fusil nuevo es mas largo: se inclina menos para no tapar la vista
+		gun.rotation += Vector3(0.62, 0.10, 0.28) * reload_anim
+		gun.position += Vector3(-.006, -.004, -.022) * reload_anim
 	arsenal.animate(p, dt)
 	var strike = p.charge > 0.0 or special > 0.001
 	extra.visible = not strike
@@ -3296,6 +3299,7 @@ func _process(dt):
 	ui.hp.text = "%d    +%d" % [p.hp, p.kit]
 	ui.weapon.text = "%s   /   %s" % [arsenal.KEYCAP[p.weapon], TYPE[p.weapon].to_upper()]
 	if burst27 and p.weapon in [1, 3, 5, 9]: ui.weapon.text += "   ×3"
+	if is_instance_valid(extra) and extra.panel: extra.municion(float(p.mags[1]) / CAP[1])
 	ui.ammo.text = ("%d / %d  +" % [p.mags[2], p.stock[2]] if p.weapon == 2 else "Recargando") if p.load > 0 else "%02d   /   %d" % [p.mags[p.weapon], p.stock[p.weapon]]
 	ui.notice.text = news if news_time > 0 else ""
 	if wipe > 0: ui.notice.text = "Brigada caída   ·   Vuelta al puesto en %d" % ceili(wipe)

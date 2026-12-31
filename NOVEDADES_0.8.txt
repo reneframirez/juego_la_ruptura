@@ -1,0 +1,25 @@
+﻿LA RUPTURA 0.8 DE PRUEBA    /    EL PUENTE DEL OCASO
+
+Es una muestra del estilo gráfico nuevo en un solo mapa, para que decidas si
+lo llevamos al resto. Los demás mapas, la campaña y la supervivencia conservan
+los gráficos de la 0.7.2.
+
+QUÉ CAMBIÓ EN EL PUENTE
+- Luz de atardecer calculada de antemano: sombras suaves, rebotes de luz y neón
+  que ilumina el metal y la piedra.
+- Piedra, losas, tejas, madera y acero con relieve y bordes gastados.
+- Cielo nuevo con nubes encendidas, bruma, columnas de humo, fuego y braseros.
+- El núcleo de energía: esfera de plasma con anillos metálicos.
+- El recorrido, las coberturas y los choques son los mismos de siempre.
+
+FUSIL Y MANOS
+- Fusil nuevo con mira holográfica y una barra lateral que muestra las balas.
+- Guantes y mangas nuevos con todas las armas, en todos los mapas y modos.
+
+QUÉ PROBAR
+1. Duelo por equipos en El puente del ocaso, con 5 bots.
+2. F7 para ver los FPS, y F8 para cambiar la Calidad 3D si va lento.
+3. Compara con la 0.7.2: ¿te gusta el estilo?, ¿cuántos FPS te da cada una?
+
+Conserva la carpeta de la 0.7.2. En red, todos deben usar la 0.8.
+Lo de las versiones anteriores está en NOVEDADES_0.7.2.txt.

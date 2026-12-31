@@ -47,6 +47,12 @@ func start(game, arg):
 	if arg == "qa07-super-host" or arg == "qa07-super-cliente":
 		await lan_super(arg == "qa07-super-host")
 		return
+	if arg == "qa07-mira":
+		await mira()
+		return
+	if arg.begins_with("qa07-manos"):
+		await manos(int(arg.right(1)))
+		return
 	if arg == "qa07-efectos":
 		await efectos()
 		return
@@ -58,6 +64,12 @@ func start(game, arg):
 		return
 	if arg == "qa07-vista":
 		await vista()
+		return
+	if arg.begins_with("qa07-volcar"):
+		await volcar(int(arg.right(1)))
+		return
+	if arg.begins_with("qa07-ocaso"):
+		await ocaso(arg)
 		return
 	if arg.begins_with("qa07-fotos"):
 		await fotos(int(arg.right(1)))
@@ -254,6 +266,29 @@ func fotos(mapa):
 			break
 	await delay(0.4)
 	await foto("caida")
+	get_tree().quit()
+func ocaso(arg):
+	# Recorrido de la zona de prueba 0.8. qa07-ocaso1 = calidad 1; sufijo "s" sin interfaz
+	seed(8)
+	g.quality.limit = 0
+	await sala(2, 0, 3)
+	var nivel = int(arg.substr(10, 1)) if arg.length() > 10 else 1
+	g.quality.active = nivel; g.quality.preferred = nivel; g.quality.adaptive = false; g.quality.apply()
+	p.protect = 9999.0
+	await delay(.6)
+	var vistas = {"salida": [Vector3(-85, 0.1, 0), Vector3(-40, 3, -4)], "puente": [Vector3(-55, 0.1, -4), Vector3(0, 4, -14)], "nucleo": [Vector3(-9, 0.1, 9), Vector3(0, 2, 20)], "templo": [Vector3(9, 0.1, -10), Vector3(-1, 2.6, -20)], "castillo": [Vector3(24, 0.1, 4), Vector3(90, 9, -6)], "alto": [Vector3(-42, 7.1, 12), Vector3(20, 4, -10)]}
+	for n in vistas:
+		if arg.contains("-") and arg.get_slice_count("-") > 2 and not n in arg.get_slice("-", 2).split(","): continue
+		var v = vistas[n]
+		var t0 = 0
+		for k in 10:
+			if k == 4: t0 = Time.get_ticks_usec()
+			p.body.position = v[0]; p.body.velocity = Vector3.ZERO
+			var d = (v[1] - v[0] - Vector3.UP * 1.62).normalized()
+			g.yaw = atan2(-d.x, -d.z); g.pitch = asin(d.y); p.yaw = g.yaw; p.pitch = g.pitch
+			await get_tree().process_frame
+		print("FOTO %s ms/cuadro %.0f  tri %d  llamadas %d" % [n, (Time.get_ticks_usec() - t0) / 6000.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+		await foto(n)
 	get_tree().quit()
 func foto(n):
 	await RenderingServer.frame_post_draw
@@ -635,6 +670,50 @@ func efectos():
 	g.quality.active = 1
 	cerrar("efectos")
 
+func mira():
+	# El fusil apuntando con cada mira y recargando
+	await sala(2, 0, 1, 1)
+	g.quality.active = 1
+	p = g.peers[1]
+	p.protect = 9999.0
+	p.body.position = Vector3(-55, 0.1, -4)
+	g.yaw = -1.35; g.pitch = 0.03
+	p.unlock |= 2
+	p.weapon = 1
+	var base = g.bench292.kit(p)
+	await delay(1.0)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.action_press("aim") if InputMap.has_action("aim") else null
+	var ev = InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_RIGHT; ev.pressed = true
+	Input.parse_input_event(ev)
+	await delay(1.0)
+	print("ads ", g.ads, " kit ", base)
+	await foto("apunta")
+	ev = ev.duplicate(); ev.pressed = false
+	Input.parse_input_event(ev)
+	await delay(0.6)
+	p.mags[1] = 5
+	p.load = g.reload_period(p)
+	for k in 4:
+		await delay(0.24)
+		await foto("recarga%d" % k)
+	cerrar("mira")
+func manos(mitad):
+	# Las 11 armas con los guantes nuevos: 0 = primeras seis, 1 = el resto
+	await sala(2, 0, 1, 1)
+	g.quality.active = 1
+	p = g.peers[1]
+	for w in range(0, 6) if mitad == 0 else range(6, 11):
+		p.protect = 9999.0
+		p.body.position = Vector3(-9, 0.1, 9); p.body.velocity = Vector3.ZERO
+		g.yaw = -0.7; g.pitch = 0.0
+		p.unlock |= 1 << w
+		p.weapon = w
+		await delay(1.2)
+		await foto("arma%02d" % w)
+	cerrar("manos")
+
 func mide(): return OS.get_cmdline_user_args().has("mide")
 func medir(n):
 	# Tiempo medio de cuadro con el mundo quieto: sirve para comparar versiones en el mismo equipo
@@ -686,3 +765,28 @@ func perfil_valpo():
 	var cod = mat.shader.code
 	mat.shader.code = cod.replace("	ALBEDO=c;", "	ALBEDO=c;").replace("void fragment(){", "void fragment(){ if(true){ALBEDO=tinte;}else{").rstrip("\n ").trim_suffix("}") + "}}"
 	await medir("shader plano")
+
+func volcar(mapa):
+	# Vuelca la geometria visible del mapa para trabajarla en Blender
+	await sala(2, mapa, 1, 1)
+	var a = g.arena
+	var salida = FileAccess.open("user://mapa.bin", FileAccess.WRITE)
+	var lista = []
+	for n in a.find_children("*", "MeshInstance3D", true, false) + a.find_children("*", "MultiMeshInstance3D", true, false):
+		var malla = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n.multimesh else null)
+		if not malla: continue
+		var veces = [n.global_transform] if n is MeshInstance3D else range(n.multimesh.instance_count).map(func(i): return n.global_transform * n.multimesh.get_instance_transform(i))
+		for k in malla.get_surface_count():
+			var arr = malla.surface_get_arrays(k)
+			var v = arr[Mesh.ARRAY_VERTEX]; var c = arr[Mesh.ARRAY_COLOR]; var u = arr[Mesh.ARRAY_TEX_UV]; var ix = arr[Mesh.ARRAY_INDEX]
+			var mat = n.material_override if n.material_override else malla.surface_get_material(k)
+			var fila = { "nombre": String(n.name), "ruta": String(a.get_path_to(n)), "tipo": n.get_meta("tipo", -1), "v": v.size(), "c": 0 if c == null else c.size(), "u": 0 if u == null else u.size(), "i": 0 if ix == null else ix.size(), "mat": "" if not mat else (mat.shader.resource_path if mat is ShaderMaterial and mat.shader else ("std " + (mat.albedo_color.to_html() if mat is StandardMaterial3D else ""))), "t": veces.map(func(t): return [t.basis.x.x, t.basis.x.y, t.basis.x.z, t.basis.y.x, t.basis.y.y, t.basis.y.z, t.basis.z.x, t.basis.z.y, t.basis.z.z, t.origin.x, t.origin.y, t.origin.z]), "pos": salida.get_position() }
+			salida.store_buffer(v.to_byte_array())
+			if fila.c: salida.store_buffer(c.to_byte_array())
+			if fila.u: salida.store_buffer(u.to_byte_array())
+			if fila.i: salida.store_buffer(ix.to_byte_array())
+			lista.append(fila)
+	salida.close()
+	var f = FileAccess.open("user://mapa.json", FileAccess.WRITE); f.store_string(JSON.stringify(lista)); f.close()
+	print("FOTO mallas ", lista.size())
+	get_tree().quit()

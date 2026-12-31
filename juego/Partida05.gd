@@ -120,7 +120,7 @@ func setup(owner):
 	btn(j, "Pegar", 435, 36, 159, 49, m.paste)
 	c.text(j, "Clave de la sala", 0, 101, 594, 27, 17, WHITE, true)
 	m.pw = m.edit(j, 0, 135, 594, "Opcional en LAN", true)
-	c.text(j, "Pídele el código o la IP a quien creó la partida.\nTodos deben tener la edición 0.7.2.", 0, 197, 588, 60, 16, "c2dbe6")
+	c.text(j, "Pídele el código o la IP a quien creó la partida.\nTodos deben tener la edición 0.8.", 0, 197, 588, 60, 16, "c2dbe6")
 	mark(btn(j, "Unirme a la sala", 0, 288, 594, 54, m.join, 18), true)
 	m.pw.text_submitted.connect(func(_x): m.join())
 	var h = c.panel(base, 34, 93, 594, 354, "112a39")

@@ -1,4 +1,5 @@
 extends RefCounted
+const Ocaso08 = preload("res://Ocaso08.gd")
 const SITIOS = [Vector3(0, 0, -20), Vector3(0, 0, 20)]
 var gates = []
 var colors = []
@@ -11,23 +12,21 @@ var ornamento04
 var floor299
 var far_mat
 var grid = []
+var finos = []
+var arena08
+var nucleos = []
+var tonos = [Color.BLACK, Color.BLACK]
+var cerca = []
+var simples = []
 var gate_y = -1.0
 var activated = -1
 func build(a):
-	var env = a.atmosphere
-	env.fog_density = 0.0022
-	env.fog_light_color = Color("bea2a5")
-	env.fog_sky_affect = 0.02
-	env.ambient_light_color = Color("bac1d5")
-	env.ambient_light_energy = 0.68
-	env.adjustment_contrast = 1.023
-	a.sun.light_energy = 1.08
-	a.sun.light_color = Color("ffddaf")
-	a.sun.rotation_degrees = Vector3(-35, -141, 0)
-	preload("res://Arenas296.gd").crear(a, self, 0)
+	a.ocaso08 = true
+	Ocaso08.crear(a, self)
 	var start = a.get_child_count()
 	miradores(a)
-	preload("res://Arenas296.gd").fundir(a, start, far_mat)
+	for node in a.get_children().slice(start):  # lo visible ya viene horneado; quedan sus colisiones y letreros
+		if node is MeshInstance3D: node.free()
 	grid = JSON.parse_string(FileAccess.get_file_as_string("res://fisica21.json"))
 	for row in grid:
 		var q = Vector3(row[0], row[1], row[2])
@@ -47,20 +46,7 @@ func build(a):
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.albedo_color = Color(c)
 		colors.append(mat)
-		for j in 2:
-			var gem = a.cone(spin, Vector3.UP * (-.45 + 0.9 * j), 0.01 if not j else 0.59, 0.59 if not j else 0.01, 0.9, c, 6)
-			gem.material_override = mat
-		for j in 3:
-			var ring = MeshInstance3D.new()
-			ring.mesh = TorusMesh.new()
-			ring.mesh.inner_radius = 1.03 + 0.18 * j
-			ring.mesh.outer_radius = 1.1 + 0.18 * j
-			ring.mesh.rings = 26
-			ring.mesh.ring_segments = 5
-			ring.material_override = mat
-			ring.rotation = Vector3(0.87 + j * 1.21, j * 1.88, 0)
-			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			spin.add_child(ring)
+		nucleos.append(Ocaso08.nucleo(spin, mat.albedo_color))
 		for s in [-1, 1]:
 			var text = "A    /    TEMPLO" if idx == 0 else "B    /    CENTRAL"
 			var label = Label3D.new()
@@ -120,6 +106,7 @@ func build(a):
 				for node in fern.find_children("*", "MeshInstance3D", true, false):
 					node.visibility_range_end = 24.0
 					node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for node in a.find_children("*", "Label3D", true, false): node.double_sided = false
 	for node in a.get_children():
 		if node is Label3D:
 			node.visibility_range_end = 52.0
@@ -128,9 +115,11 @@ func quality(v):
 	for t in scenery:
 		t.visibility_range_end = [55.0, 80.0, 125.0, 0.0, 0.0][v]
 		t.visibility_range_end_margin = 6.0
-	if floor299:
-		floor299.set_shader_parameter("simple", v == 0)
-	material.set_shader_parameter("detail", v >= 1)
+	if arena08: Ocaso08.calidad(self, v)
+	else:  # los otros mapas heredan de este
+		if floor299:
+			floor299.set_shader_parameter("simple", v == 0)
+		material.set_shader_parameter("detail", v >= 1)
 	for t in trim: t.visible = v >= 1
 	for t in layers: t.visibility_range_end = 127.0 if v == 0 else 295.0
 func tick(stage, time, dt, armed):
@@ -143,6 +132,9 @@ func tick(stage, time, dt, armed):
 		for i in 2:
 			colors[i].albedo_color = Color("ff4327" if activated == i else ("ffb349" if i == 0 else "46eeff"))
 	for i in 2:
+		if arena08 and colors[i].albedo_color != tonos[i]:
+			tonos[i] = colors[i].albedo_color
+			for m in nucleos[i]: m.set_shader_parameter("color", Ocaso08.tono(tonos[i]))
 		pillars[i].rotation.y += dt * (3.6 if armed == i else 1.1)
 		pillars[i].position.y = 2.08 + 0.13 * sin(pillars[i].rotation.y * 1.8)
 

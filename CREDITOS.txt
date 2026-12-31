@@ -204,3 +204,10 @@ Texturas y plantas de Poly Haven (https://polyhaven.com), licencia CC0, recortad
 Texturas: blue_painted_planks, blue_plaster_weathered, brown_mud_leaves_01, cobblestone_pavement, corrugated_iron_02, cracked_concrete, leaves_forest_ground, peeling_painted_wall, rusty_metal_02, worn_asphalt, worn_mossy_plasterwall.
 Plantas: dandelion_01, fern_02, grass_medium_01, grass_medium_02, nettle_plant, shrub_03, shrub_sorrel_01, weed_plant_02.
 Los murales, rayados, autos, lanchas, gaviotas, ruinas del horizonte y efectos de disparo se hicieron para LA RUPTURA. No se usó material de otros juegos ni de murales reales.
+
+
+Edición 0.8 de prueba  /  El puente del ocaso
+Recursos de Poly Haven (https://polyhaven.com), licencia CC0, recortados y retocados:
+Cielo: the_sky_is_on_fire.
+Texturas: blue_metal_plate, brown_leather, castle_wall_slates, clay_roof_tiles_02, concrete_wall_008, metal_plate, rock_face_03, rock_tile_floor_02, rock_wall_08, weathered_brown_planks.
+La geometría del mapa, el fusil, las manos, el núcleo, el humo y el fuego se hicieron para LA RUPTURA. La luz se calculó con Blender Cycles.

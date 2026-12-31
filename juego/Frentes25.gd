@@ -38,6 +38,7 @@ func path():
 	return "res://frentes/zona%d" % current
 func assets():
 	if current == 6: return preload("res://Valpo06.gd").archivos()
+	if current == 0: return Array(preload("res://Ocaso08.gd").archivos())
 	return preload("res://Arenas296.gd").archivos(current)
 func surface(q):
 	for i in range(map.surfaces.size() - 1, -1, -1):

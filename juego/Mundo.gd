@@ -1864,6 +1864,7 @@ func cache_site(q):
 var puente
 var duel = false
 var faces20 = { }
+var ocaso08 = false
 var center20
 var corona20
 var red20 = false
@@ -1873,6 +1874,9 @@ var signal20
 var open20 = 0.0
 func mosaico(n, tiles = 1):
 	var id = 10 * n + tiles
+	if ocaso08:
+		if not faces20.has(id): faces20[id] = preload("res://Ocaso08.gd").material_suelto(n)
+		return faces20[id]
 	if not faces20.has(id):
 		var m = ShaderMaterial.new()
 		m.shader = preload("res://Estratos.gdshader")
