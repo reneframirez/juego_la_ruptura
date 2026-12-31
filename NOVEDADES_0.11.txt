@@ -1,0 +1,30 @@
+﻿LA RUPTURA 0.11    /    VALPARAÍSO GRANDE
+
+UN MAPA NUEVO SOBRE EL QUE YA CONOCÍAS
+- Valparaíso tiene ahora una versión de 208 x 144 metros: cuatro veces el área.
+- Se usa sola en Golpe y fuga, Sabotaje y Captura la bandera. Duelo y Carrera de
+  armas siguen en el Valparaíso de siempre.
+- Tres zonas: el cerro con el punto A, la ciudad con la plaza al medio y el puerto
+  con el punto B entre contenedores.
+- Diez casas abiertas para esconderse o cortar camino: conventillo, pensión, taller,
+  imprenta, dos mercados, dos bares y dos bodegas.
+- Seis escaleras de colores unen el cerro con la ciudad. Los bots las usan.
+
+EL MARGEN CON EL MALETÍN
+- De la salida a A o B hay unos 120 metros, y de A a B unos 107. Si plantan en un
+  lado, alcanzas a cruzar el mapa y pelear antes de los 30 segundos.
+- Los bots ya no se juntan todos en la plaza: unos van por el maletín y otros
+  esperan cerca de A y de B.
+
+CÓMO CUIDA A TU PC
+- Todo el mapa se carga al entrar, para que no se trabe en plena partida.
+- Se divide en sectores: lo que tapa una casa no se dibuja, y los detalles finos
+  aparecen solo cerca de ti.
+
+QUÉ PROBAR
+1. Golpe y fuga en Valparaíso con 5 bots. Mantén M para ver el plano.
+2. F7 para ver los FPS en la plaza, en el cerro y en el puerto.
+3. ¿El mapa se siente grande, justo o excesivo? ¿Te perdiste en algún lugar?
+
+En red, todos deben usar la 0.11. Conserva la carpeta de la 0.10.
+Lo de las versiones anteriores está en NOVEDADES_0.10.txt.

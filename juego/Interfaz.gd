@@ -65,7 +65,7 @@ func setup(g):
 	menu.add_child(ending)
 	buttons[0].text = "Jugar campaña individual"
 	buttons[1].text = "Campaña LAN    /    2 a 4"
-	status.text = "Usen la 0.10 en la misma red local."
+	status.text = "Usen la 0.11 en la misma red local."
 	status.position.y = 490
 	status.size.y = 54
 	for child in hud.get_children():
@@ -263,7 +263,7 @@ func trim10(p):
 				members.append(game.NAMES[o.slot] + (("    ·  CAÍDO" if game.duel.enabled else "    +  AUXILIO") if o.dead > 0 else "    " + str(o.hp) + " HP"))
 	context10.text = "\n".join(members)
 	if pause.visible and game.duel.enabled and game.war.rule >= 4:
-		end10.text = game.war.TITLES[game.war.rule] + "    /    " + game.maps25.NAMES[game.maps25.current]
+		end10.text = game.war.TITLES[game.war.rule] + "    /    " + game.maps25.nombre()
 	elif pause.visible and game.duel.enabled:
 		end10.text = "Toca la bandera rival y vuelve a casa    ·    V / B   Marcar rutas    ·    G   Humo" if game.duel.flag.rules else "V / B   Marcar A o B      ·      G   Humo      ·      E   Activar o estabilizar"
 	elif pause.visible:

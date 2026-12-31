@@ -16,8 +16,8 @@ func _draw():
 	var span = Vector2(m.w, m.h) * factor
 	draw_rect(Rect2(center - span, span * 2.0), Color("304350a3"))
 	if g.maps25.current:
-		if arena02 != g.maps25.current or not plate02:
-			arena02 = g.maps25.current
+		if arena02 != g.maps25.codigo() or not plate02:
+			arena02 = g.maps25.codigo()
 			var grid = Image.create(196, 104, false, Image.FORMAT_RGBA8)
 			grid.fill(Color.TRANSPARENT)
 			for r in m.grid:

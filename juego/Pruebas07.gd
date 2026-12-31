@@ -50,6 +50,9 @@ func start(game, arg):
 	if arg.begins_with("qa07-trabas"):
 		await trabas(int(arg.right(1)))
 		return
+	if arg == "qa07-grande":
+		await grande10()
+		return
 	if arg == "qa07-fotomale":
 		await fotomale()
 		return
@@ -63,7 +66,7 @@ func start(game, arg):
 		await cpu(int(arg.substr(8, 1)), int(arg.substr(9, 1)))
 		return
 	if arg.begins_with("qa07-rondas"):
-		await rondas(int(arg.substr(11, 1)), int(arg.substr(12, 1)))
+		await rondas(int(arg.substr(11, 1)), int(arg.substr(12, 1)), int(arg.substr(13, 1)))
 		return
 	if arg == "qa07-armas":
 		await armas()
@@ -82,6 +85,9 @@ func start(game, arg):
 		return
 	if arg.begins_with("qa07-costo"):
 		await costo(int(arg.substr(10, 1)), int(arg.substr(11, 1)))
+		return
+	if arg.begins_with("qa07-barrio"):
+		await barrio(int(arg.substr(11, 1)), int(arg.substr(12, 1)))
 		return
 	if arg.begins_with("qa07-mapa"):
 		await mapa08(int(arg.substr(9, 1)), int(arg.substr(10, 1)))
@@ -117,9 +123,11 @@ func start(game, arg):
 		await fotos(int(arg.right(1)))
 		return
 	var mapa = int(arg.right(1)) if arg.begins_with("qa07-gancho") else 6
-	g.maps25.choose(mapa)
-	g.duel.launch(false, 4)
-	await cargar()
+	if mapa == 7: await sala(0, 6, 1, 1)  # el Valparaiso grande
+	else:
+		g.maps25.choose(mapa)
+		g.duel.launch(false, 4)
+		await cargar()
 	g.set_physics_process(false)
 	g.set_process(false)
 	p = g.peers[1]
@@ -1007,11 +1015,12 @@ func maletin():
 	await esperar(func(): return d.phase != d.CARGA, 12)
 	assert_ok(d.msg.contains("desactivado") and g.points[g.team[o.slot]] == 1.0, "El bot rival lo desactiva y gana  %.1f s  %s" % [t0 - g.timer if g.timer < t0 else 0.0, d.msg])
 	cerrar("maletin")
-func rondas(tipo, mapa):
+func rondas(tipo, mapa, semilla = 0):
 	# Partida completa entre bots: como terminan las rondas y cuanto duran
-	seed(900 + mapa + tipo * 10)
+	seed(900 + mapa + tipo * 10 + semilla * 131)
 	g.quality.limit = 0
 	await sala(tipo, mapa, 7, 2)
+	seed(900 + mapa + tipo * 10 + semilla * 131)
 	var d = g.duel
 	var ini = 0.0; var plantado = -1.0; var antes = d.phase; var lista = []
 	var ticks = 0
@@ -1033,6 +1042,7 @@ func rondas(tipo, mapa):
 			if d.phase == d.PREVIA: g.timer = 0.1
 			antes = d.phase
 	for l in lista: print("RESULTADO07 ronda ", l)
+	if tipo == 3: print("RESULTADO07 ronda [capturas %s, bajas %s]" % [d.flag.scores(), g.points])
 	assert_ok(d.phase == d.FINAL, "La partida termina")
 	cerrar("rondas%d%d" % [tipo, mapa])
 func lan_maletin(anfitrion):
@@ -1048,6 +1058,7 @@ func lan_maletin(anfitrion):
 	assert_ok(await esperar(func(): return g.phase == 5 and not g.busy and not g.pending and g.peers.size() >= 2 and g.duel.enabled, 30), "Partida cargada")
 	if anfitrion: g.timer = 0.04
 	assert_ok(await esperar(func(): return g.duel.is_live(), 16), "Partida en vivo")
+	assert_ok(g.maps25.grande and g.maps25.map.w == 104, "Los dos equipos cargan el mapa grande")
 	var d = g.duel
 	if anfitrion:
 		p = g.peers[1]
@@ -1284,3 +1295,81 @@ func fotomale():
 	for i in 3: await get_tree().process_frame
 	await foto("explota")
 	cerrar("fotomale")
+
+func grande10():
+	# Valparaiso grande: tamaño segun el modo, todo conectado y bots que llegan a cada punto
+	g.quality.limit = 0
+	await sala(0, 6, 3, 2)
+	var m = g.maps25; var d = g.duel; var a = g.arena
+	assert_ok(m.grande and m.map.w == 104 and m.codigo() == 16, "Golpe y fuga usa el mapa grande")
+	assert_ok(absf(d.SITES[0].y - 3.4) < 0.01 and d.SITES[1].y == 0.0, "A esta en el cerro y B en el puerto")
+	for t in [[Vector3(0, 0, -45), 3.4], [Vector3(-54, 0, -24.5), 1.7], [Vector3(0, 0, 0), 0.0]]: assert_ok(absf(m.suelo(t[0]) - t[1]) < 0.01, "Altura del suelo en %s" % t[0])
+	var base = Vector3(-96, 0, 0)
+	for q in [["A", d.SITES[0]], ["B", d.SITES[1]], ["rival", Vector3(96, 0, 0)]]:
+		var r = a.path(base, m.safe_point(q[1])); var largo = 0.0
+		for i in range(1, r.size()): largo += r[i].distance_to(r[i - 1])
+		print("RESULTADO07 camino a %s: %.0f m" % [q[0], largo]); assert_ok(largo > 90.0, "Hay camino a " + q[0])
+	# Suelo libre sin acceso: inundacion desde la base
+	var libre = 0; var visto = { Vector2i(-96, 0): 1 }; var cola = [Vector2i(-96, 0)]
+	while not cola.is_empty():
+		var c = cola.pop_back()
+		for e in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var v = c + e
+			if a.red.is_in_boundsv(v) and not a.red.is_point_solid(v) and not visto.has(v): visto[v] = 1; cola.append(v)
+	for x in range(-103, 104):
+		for z in range(-71, 72): libre += int(not a.red.is_point_solid(Vector2i(x, z)))
+	print("RESULTADO07 celdas %d, con acceso %d" % [libre, visto.size()]); assert_ok(libre - visto.size() < 12, "Todo el suelo libre se alcanza")
+	# Un bot sin rivales lleva el maletin a cada punto
+	for o in g.peers.values(): o.protect = 99999.0
+	var bot = null; var id = 0
+	for k in g.peers:
+		if k < 0 and bot == null: bot = g.peers[k]; id = k
+		elif k < 0: g.peers[k].dead = 99999.0
+	p.dead = 99999.0
+	for k in 2:
+		d.phase = d.VIVA; d.armed = -1; g.timer = 100.0; g.golpe.owner = -1
+		for o in g.peers.values(): if o != bot: o.dead = 99999.0
+		bot.body.position = a.free_place(Vector3(96 if g.team[bot.slot] == 1 else -96, 0, 6)) - Vector3.UP * 0.98
+		g.golpe.take(bot); g.golpe.route = k; d.orders = [-1, -1]
+		var t0 = g.stage_time; var lejos = 0.0
+		while d.armed < 0 and g.stage_time - t0 < 60.0:
+			for n in 2: control_vivos(bot)
+			await get_tree().physics_frame
+		print("RESULTADO07 bot planta en %s a los %.1f s, en %s" % ["AB"[k], g.stage_time - t0, bot.body.position]); assert_ok(d.armed == k, "El bot llega y planta en " + "AB"[k])
+	cerrar("grande")
+func control_vivos(bot):
+	# que la ronda no termine por falta de rivales
+	for o in g.peers.values():
+		if g.team[o.slot] != g.team[bot.slot]: o.dead = 0.0; o.hp = 150; o.body.position = Vector3(100 if g.team[o.slot] == 1 else -100, 0.1, 30); o.protect = 9999.0; return
+
+func barrio(n, mitad):
+	# qa07-barrio<calidad><mitad 0-2>: recorrido por Valparaiso grande, con tiempo por cuadro
+	await sala(0, 6, 1, 1)
+	print("FOTO grande ", g.maps25.grande)
+	g.quality.active = n
+	g.quality.apply()
+	p = g.peers[1]
+	var vistas = {"salida": [Vector3(-96, 0, 0), Vector3(-60, 2.5, -3)], "plaza": [Vector3(-16, 0, 5), Vector3(4, 3.5, -14)], "sitio_a": [Vector3(9, 3.4, -39), Vector3(-1, 5.2, -50)], "sitio_b": [Vector3(-11, 0, 40), Vector3(1, 2.4, 50)],
+		"escala": [Vector3(-54, 0, -12), Vector3(-54, 4.5, -28)], "cerro": [Vector3(-60, 3.4, -44), Vector3(-30, 5.5, -48)], "dentro": [Vector3(-60, 3.4, -60), Vector3(-70, 5, -64)], "taller": [Vector3(-39, 0, -9), Vector3(-50, 1.6, -12)],
+		"puerto": [Vector3(-70, 0, 40), Vector3(-30, 3, 52)], "calle": [Vector3(-90, 0, 18.5), Vector3(-40, 2.5, 19)], "muelle": [Vector3(30, 0, 62), Vector3(70, 1, 74)], "alto": [Vector3(-70, 30, 70), Vector3(10, 0, -20)]}
+	var i = -1
+	for k in vistas:
+		i += 1
+		if i % 3 != mitad: continue
+		p.protect = 9999.0
+		var q = vistas[k]
+		var lugar = q[0]
+		if k != "alto": lugar = g.arena.free_place(q[0]) - Vector3.UP * 0.9
+		p.body.position = lugar; p.body.velocity = Vector3.ZERO
+		var d = q[1] - (p.body.position + Vector3.UP * 1.55)
+		g.yaw = atan2(-d.x, -d.z); g.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+		p.yaw = g.yaw; p.pitch = g.pitch
+		await delay(0.5 if k != "alto" else 0.05)
+		if k == "alto": g.set_physics_process(false); g.cam.position = lugar; g.cam.rotation = Vector3(g.pitch, g.yaw, 0)
+		if mide(): await medir(k)
+		else: await foto(k)
+		medir_uno(k)
+		g.set_physics_process(true)
+	if mitad == 1 and not mide():
+		push_key(KEY_M, true); await delay(0.5); await foto("plano"); push_key(KEY_M, false)
+	cerrar("barrio")

@@ -440,7 +440,7 @@ func on_peer(id):
 			reserve.erase(n)
 		pending = true
 		ack[id] = false
-		enter.rpc_id(id, serial, phase, roster, team, victor, points, elimination, duel.enabled, classic, maps25.current, duel.flag.rules, wild.active, war.config(), ecos.pack(), suits291, bench292.slots, wild.town294, wild.ridge295)
+		enter.rpc_id(id, serial, phase, roster, team, victor, points, elimination, duel.enabled, classic, maps25.codigo(), duel.flag.rules, wild.active, war.config(), ecos.pack(), suits291, bench292.slots, wild.town294, wild.ridge295)
 		return
 func on_leave(id):
 	if sala.active:
@@ -524,13 +524,14 @@ func advance(next):
 		wild.town294 = wild.saved.is_empty() or bool(wild.saved.get("town294", false))
 		wild.ridge295 = wild.town294 and (wild.saved.is_empty() or bool(wild.saved.get("ridge295", false)))
 	serial += 1
+	if next == 5: maps25.ajustar()
 	ack.clear()
 	for id in roster:
 		if id > 0: ack[id] = false
 	pending = true
 	if next == 6: end_report()
 	if next == 4: locked = [false, false, false, false]
-	if mode == "host": enter.rpc(serial, next, roster, team, victor, points, elimination, duel.enabled, classic, maps25.current, duel.flag.rules, wild.active, war.config(), ecos.pack(), suits291, bench292.slots, wild.town294, wild.ridge295)
+	if mode == "host": enter.rpc(serial, next, roster, team, victor, points, elimination, duel.enabled, classic, maps25.codigo(), duel.flag.rules, wild.active, war.config(), ecos.pack(), suits291, bench292.slots, wild.town294, wild.ridge295)
 	build_stage(next)
 @rpc("authority", "call_remote", "reliable", 0)
 func enter(ver: int, next: int, players: Dictionary, teams: Array, win: int, marks: Array, knockout: bool, match_play: bool, old: bool, map25: int, rule25: int, survival: bool, cfg27: Array, story29: Dictionary, styles: Array, items: Array, town294: bool, ridge295: bool):

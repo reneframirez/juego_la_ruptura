@@ -1127,7 +1127,7 @@ func free_place(pos):
 	var q = cell(pos)
 	var pt = Vector3(q.x, 0, q.y)
 	if stage in [1, 7]: pt = tierra(pt)
-	elif duel and maps25 and maps25.current == 6: pt.y = preload("res://Valpo06.gd").altura(pt.z)
+	elif duel and maps25: pt.y = maps25.suelo(pt)
 	return pt + Vector3.UP * 1.06
 func jefe(body, n):
 	var rig = body.get_meta("rig")

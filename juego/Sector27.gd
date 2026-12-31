@@ -15,7 +15,14 @@ func create(game):
 	var a = g.arena
 	if (g.duel.enabled or g.phase == 8) and g.maps25.current > 0:
 		var candidates = []
-		for row in g.maps25.map.grid:
+		for t in g.maps25.map.get("tapas", []):
+			var tapa = OccluderInstance3D.new()
+			tapa.occluder = BoxOccluder3D.new()
+			tapa.occluder.size = Vector3(t[3], t[4], t[5])
+			tapa.position = Vector3(t[0], t[1], t[2])
+			add_child(tapa)
+			occluders.append(tapa)
+		for row in (g.maps25.map.grid if occluders.is_empty() else []):
 			if row[7] != 0 or absf(row[6]) > 0.005 or row[4] < 2.8 or maxf(row[3], row[5]) < 5 or minf(row[3], row[5]) < 0.45: continue
 			candidates.append(row)
 		candidates.sort_custom(func(x, y): return x[4] * maxf(x[3], x[5]) > y[4] * maxf(y[3], y[5]))
@@ -84,7 +91,7 @@ func _process(dt):
 	if where == sector(q) and v == previous: return
 	previous = v
 	where = sector(q)
-	if not occluders.is_empty(): get_viewport().use_occlusion_culling = v >= 1
+	if not occluders.is_empty(): get_viewport().use_occlusion_culling = v >= 1 or g.maps25.grande
 	var radius = [-1, 1, 2, 2, 3][v]
 	for key in loaded.keys():
 		var gap = maxi(abs(key.x - where.x), abs(key.y - where.y))

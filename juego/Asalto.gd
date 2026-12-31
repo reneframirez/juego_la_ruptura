@@ -355,8 +355,9 @@ func win(winner, why):
 		o.body.velocity = Vector3.ZERO
 func site(p):
 	var v = p.body.position
-	if absf(v.y) > 1.25 or p.air: return -1
+	if p.air: return -1
 	for i in 2:
+		if absf(v.y - SITES[i].y) > 1.25: continue
 		if v.distance_squared_to(SITES[i]) < 12.96: return i
 	return -1
 func close_enough(p):
@@ -571,6 +572,7 @@ func bot(id, p, dt):
 	if g.arsenal.dazzled[p.slot] > 0.2: target = null
 	p.wants_low = false
 	p.tilt = 0.0
+	if g.maps25.grande: dest.y = pos.y  # los destinos vienen a ras del plan y el cerro esta 3,4 m mas arriba
 	if target and not holding:
 		if not g.golpe.on or g.golpe.owner != p.slot: g.instinct.utility(id, p, a, aim, src)
 		if a.role27 == 2 and best > 20.0 and p.load <= 0:

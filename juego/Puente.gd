@@ -14,6 +14,7 @@ var far_mat
 var grid = []
 var finos = []
 var lejanos = []
+var valpo10 = false
 var arena08
 var nucleos = []
 var tonos = [Color.BLACK, Color.BLACK]
@@ -116,6 +117,7 @@ func quality(v):
 	for t in scenery:
 		t.visibility_range_end = [55.0, 80.0, 125.0, 0.0, 0.0][v]
 		t.visibility_range_end_margin = 6.0
+	if valpo10: load("res://Valpo10.gd").calidad(self, v)
 	if arena08: Ocaso08.calidad(self, v)
 	else:  # los otros mapas heredan de este
 		if floor299:

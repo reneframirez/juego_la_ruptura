@@ -8,6 +8,7 @@ MAPAS = {
     4: dict(nombre='Distrito Neon', w=75, h=65, sol=[-.45, .7, -.55], color=[.55, .68, 1], fuerza=.30, cielo=1.2, neon=13., luces=[[0, 7.6, z, 142, 1.5, c, L] for z, c, L in ((-54, [1., .62, .34], 17.), (-36, [.35, .85, 1.], 16.), (-15, [1., .40, .72], 16.), (0, [1., .74, .48], 19.), (15, [.42, .72, 1.], 16.), (36, [1., .45, .66], 16.), (54, [1., .66, .38], 17.))], hdr='belfast_sunset_puresky', u0=.72, suelo='ASFALTO'),
     5: dict(nombre='Bosque Rojo', w=85, h=75, sol=SOL, color=[1, .83, .60], fuerza=2.0, cielo=1.0, neon=6., hdr='quarry_04_puresky', u0=.60, suelo='TIERRA'),
     6: dict(nombre='Valparaiso', w=52, h=36, sol=[.601, .669, -.437], color=[1, .86, .66], fuerza=2.1, cielo=1.05, neon=6., hdr='table_mountain_1_puresky', u0=.63, suelo='LOSA'),
+    7: dict(nombre='Valparaiso grande', lado=4096, w=104, h=72, sol=[.601, .669, -.437], color=[1, .86, .66], fuerza=2.1, cielo=1.05, neon=6., hdr='table_mountain_1_puresky', u0=.63, suelo='LOSA'),
 }
 def carpeta(m):
     d = os.path.join(os.environ['MAPAS'], 'm%d' % m); os.makedirs(d + '/ocaso/bruto', exist_ok=True); return d

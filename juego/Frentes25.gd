@@ -8,6 +8,7 @@ const PAVEMENT = ["", "Concrete034_1K-JPG_Color.jpg", "Ground024_1K-JPG_Color.jp
 const WALL = ["", "Concrete034_1K-JPG_Color.jpg", "Concrete034_1K-JPG_Color.jpg", "castle_brick_01_Diffuse.jpg", "MetalPlates004_1K-JPG_Color.jpg", "Concrete034_1K-JPG_Color.jpg", "valpo/hormigon.png"]
 var g
 var current = 0
+var grande = false  # Valparaiso extendido (zona7), solo en bandera, Golpe y fuga y Sabotaje
 var pick = 0
 var map = BRIDGE
 var details = [BRIDGE]
@@ -19,7 +20,7 @@ var hover
 var back
 func setup(game):
 	g = game
-	for i in range(1, 7):
+	for i in range(1, 8):
 		details.append(JSON.parse_string(FileAccess.get_file_as_string("res://frentes/zona%d.json" % i)))
 func choose(i):
 	pick = clampi(i, 0, 6)
@@ -27,17 +28,37 @@ func choose(i):
 		if g.war.menu: g.war.refresh()
 		button.text = "   " + NAMES[pick] + "      ›"
 		box.hide()
-func use(i):
-	current = clampi(i, 0, 6)
-	map = details[current]
+func nombre(): return NAMES[current] + (" grande" if grande else "")
+func codigo(): return current + (10 if grande else 0)  # lo que viaja a los invitados
+func ajustar():
+	# Al empezar cada partida: el modo decide el tamaño del mapa
+	if g.mode != "client": use(current + (10 if toca_grande() else 0))
+func toca_grande():
 	var d = g.duel
-	d.SITES = [Vector3(0, 0, map.z[0]), Vector3(0, 0, map.z[1])]
+	return current == 6 and d.enabled and not d.story and not g.last24.active and not g.war.measured and (g.rival.on or d.flag.rules > 0 or g.war.rule == 0)
+func suelo(p):
+	# Altura del piso de los mapas con cerro
+	if current != 6: return 0.0
+	if not grande: return preload("res://Valpo06.gd").altura(p.z)
+	if p.z >= -21.0: return 0.0
+	if p.z > -28.0:
+		for e in map.escaleras:
+			if p.x > e[0] and p.x < e[1]: return map.cerro * (-21.0 - p.z) / 7.0
+	return map.cerro
+func use(i):
+	grande = i == 16
+	current = 6 if grande else clampi(i, 0, 6)
+	map = details[7 if grande else current]
+	var d = g.duel
+	var alto = map.get("alto", [0, 0])
+	d.SITES = [Vector3(0, alto[0], map.z[0]), Vector3(0, alto[1], map.z[1])]
 	d.NAMES = ["A · " + map.targets[0], "B · " + map.targets[1]]
 	d.flag.HOME = [Vector3(-map.home, 0, 0), Vector3(map.home, 0, 0)]
 	d.flag.where = d.flag.HOME.duplicate()
 func path():
 	return "res://frentes/zona%d" % current
 func assets():
+	if grande: return preload("res://Valpo10.gd").archivos()
 	if current == 6: return preload("res://Valpo06.gd").archivos()
 	if current == 0: return Array(preload("res://Ocaso08.gd").archivos())
 	if Mapas08.hay(current): return Mapas08.archivos(current)
@@ -57,7 +78,8 @@ func side_target(side, sign_z):
 	return safe_point(Vector3(side * map.w * 0.33, 0.0, lerpf(map.z[k], sign_z * (map.h - 5.0), 0.58)))
 func build(a, b):
 	var i = current
-	if i == 6:
+	if grande: preload("res://Valpo10.gd").crear(a, b)
+	elif i == 6:
 		preload("res://Valpo06.gd").crear(a, b)
 	elif Mapas08.hay(i):
 		a.ocaso08 = true

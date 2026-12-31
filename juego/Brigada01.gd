@@ -84,6 +84,10 @@ func objective(p, a, dest, holding, engaged, retreat):
 		if case.owner < 0 and i > 0 and dest.y >= -.5:
 
 			move = case.pos + Vector3(side * (1.8 if i % 3 == 0 else 4.5), 0, wing * (3.4 + float(i % 3) * 1.7))
+			if g.maps25.grande:
+				# Mapa grande: uno va por el maletin, otro lo cubre desde una esquina y el resto espera cerca de A o B
+				if i % 3 == 2: move = case.pos + Vector3(side * 15.0, 0, wing * 13.0)
+				else: move = d.SITES[posmod(d.round_id + int(i / 3) + f, 2)] + Vector3(side * 9.0, 0, wing * 5.0)
 		elif case.owner >= 0 and g.team[case.owner] == f and case.owner != p.slot:
 			var gate = d.SITES[case.route]
 			move = case.pos.move_toward(gate, 4.0 + i % 4) + Vector3(wing * (2.3 + float(i % 3)), 0, 0)

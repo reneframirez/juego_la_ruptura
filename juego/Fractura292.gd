@@ -53,6 +53,7 @@ func find_site(at, metal, across):
 				if not gap: break
 			if not gap: continue
 			var point = Vector3(center.x, 0.0, center.y)
+			if g.maps25.grande: point.y = g.maps25.suelo(point)
 			if g.phase in [1, 7]:
 				point = g.arena.tierra(point)
 				var arm = Vector3(direction.x, 0, direction.y)

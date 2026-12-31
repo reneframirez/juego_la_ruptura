@@ -10,7 +10,7 @@ func _init():
 		if q.begins_with("mapa="):
 			OUT += "m" + q.substr(5) + "/"
 			DirAccess.make_dir_recursive_absolute(OUT)
-	if "malla" in args: malla(dir, "malla", "mallas.res", not "mapa=6" in args)
+	if "malla" in args: malla(dir, "malla", "mallas.res", not ("mapa=6" in args or "mapa=7" in args))
 	if "armas" in args:
 		malla(dir, "armas", "armas.res", false)
 		var ao2 = Image.load_from_file(dir + "../armas_ao.png")

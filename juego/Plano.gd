@@ -161,7 +161,7 @@ func bridge(g, me):
 	draw_rect(Rect2(0, 0, 1280, 720), Color("02070cd9"))
 	draw_rect(Rect2(151, 33, 978, 654), Color("09151ffb"))
 	draw_rect(Rect2(151, 33, 978, 3), GOLD)
-	words(g.maps25.NAMES[g.maps25.current].to_upper(), Vector2(192, 81), 23, WHITE)
+	words(g.maps25.nombre().to_upper(), Vector2(192, 81), 23, WHITE)
 	if g.phase == 8:
 		words("PATRULLA", Vector2(571, 78), 15, CYAN)
 		words("RUTA", Vector2(751, 78), 15, GOLD)
@@ -235,7 +235,7 @@ func bridge(g, me):
 		if g.stage_time - e[1] > 0.01 and g.stage_time - e[1] < 7.0 and not g.war.enemy(e[2], g.slot):
 			draw_circle(at(e[0]), ratio * 4.6, Color("dce3f697"))
 	draw_rect(area, Color("a5cdd288"), false, 1.5)
-	for row in [[m.lanes[0].to_upper(), 7 - m.h], [m.lanes[1].to_upper(), 0], [m.lanes[2].to_upper(), m.h - 7]]:
+	for row in [[m.lanes[0].to_upper(), 7 - m.h], [m.lanes[1].to_upper(), 9.5 if g.maps25.grande else 0.0], [m.lanes[2].to_upper(), m.h - 7]]:
 		var q = at(Vector3(0, 0, row[1]))
 		var w = ThemeDB.fallback_font.get_string_size(row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		draw_rect(Rect2(q - Vector2(9 + w * 0.5, 12), Vector2(w + 18, 24)), Color("050d13e5"))
@@ -282,7 +282,7 @@ func bridge(g, me):
 	words("10 m", Vector2(1038, 612), 13, WHITE)
 	draw_line(Vector2(1037, 621), Vector2(1037 + 10 * ratio, 621), WHITE, 2.0)
 	var info = "CARGA EN   " + d.NAMES[d.armed].to_upper() if d.armed >= 0 else ("ATACAS   /   Activa A o B con E" if d.attack == g.team[g.slot] else "DEFIENDES   /   Vigila A y B")
-	if g.war.rule >= 4: info = g.war.TITLES[g.war.rule] + "   /   " + g.maps25.NAMES[g.maps25.current]
+	if g.war.rule >= 4: info = g.war.TITLES[g.war.rule] + "   /   " + g.maps25.nombre()
 	if d.flag.rules: info = "Roba la bandera rival y vuelve a tu base"
 	if g.last24.active: info = "Controla " + d.NAMES[g.last24.site] + " durante 7 segundos.   E   /   Rescatar"
 	if g.golpe.on: info = "Planta el maletín en A o B.   Q   /   Pasar o soltar" if d.armed < 0 else "MALETÍN PLANTADO EN   " + d.NAMES[d.armed].to_upper()

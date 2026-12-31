@@ -76,7 +76,8 @@ void fragment(){
 		c+=color_sol*pow(max(0.,dot(normalize(V+sol),nor)),260.)*1.8;
 		c+=vec3(.25)*smoothstep(.60,.72,ola)*lejos;
 		propia=true;
-	}else if(tipo==4)c*=texture(escalera,UV).rgb*1.12*(.6+.75*texture(hormigon,world.xz*.21).r);
+	}else if(tipo==11){c=tinte*1.5;propia=true;}
+	else if(tipo==4)c*=texture(escalera,UV).rgb*1.12*(.6+.75*texture(hormigon,world.xz*.21).r);
 	else if(tipo==5){
 		vec4 d=texture(pared,muro*.27);
 		float m=simple?.6:texture(hormigon,muro*vec2(.047,.036)).r;

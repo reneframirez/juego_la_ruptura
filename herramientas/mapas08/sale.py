@@ -36,7 +36,7 @@ if 'luz' in que:
     from scipy.ndimage import median_filter
     ind = np.stack([median_filter(ind[..., i], 3) for i in range(3)], 2)
     if C.get('luces'): ind = limpia(ind, (lambda B: B[::len(B) // len(ind), ::len(B) // len(ind)])(np.load(S + 'ocaso/bloques.npy')))
-    e = max(1, len(sol) // 1024); ind[:e, :e] = np.array({1: (.46, .46, .48), 2: (.05, .07, .08), 3: (.50, .48, .50), 4: (.14, .10, .22), 5: (.40, .44, .42), 6: (.50, .54, .60)}[C['mapa']]); sol[:e, :e] = .15 if C['fuerza'] > 1 else 0
+    e = max(1, len(sol) // 1024); ind[:e, :e] = np.array({1: (.46, .46, .48), 2: (.05, .07, .08), 3: (.50, .48, .50), 4: (.14, .10, .22), 5: (.40, .44, .42), 6: (.50, .54, .60), 7: (.50, .54, .60)}[C['mapa']]); sol[:e, :e] = .15 if C['fuerza'] > 1 else 0
     a = np.dstack([np.sqrt(np.clip(ind / 4, 0, 1)), np.sqrt(np.clip(sol, 0, 1))]); (np.clip(a * 255 + .5, 0, 255).astype(np.uint8)).tofile(OUT + 'luz.rgba'); print('luz', ind.mean((0, 1)), sol.mean())
 if 'tex' in que:
     T = S + 'tex/'; capas = [('castle_wall_slates', .5), ('rock_face_03', .35), ('rock_tile_floor_02', .28), ('blue_metal_plate', .3), ('concrete_wall_008', .5), ('clay_roof_tiles_02', .5), ('weathered_brown_planks', .6), ('rock_wall_08', .4), ('metal_plate', .3), ('box_profile_metal_sheet', .15), ('asphalt_02', .4), ('painted_plaster_wall', .4), ('long_white_tiles', .5), ('forest_ground_04', .8), ('leafy_grass', 1.05)]

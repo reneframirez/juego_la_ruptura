@@ -212,12 +212,15 @@ func cerros(a):
 			cuelga(verde, Vector3(s * t[0], t[1], t[2]), t[3], rng.randf_range(1.6, 3.0), 0.0)
 		for z in [-17.0, -6.5, 1.0, 6.0, 12.0, 21.0, 27.0]:
 			cuelga(flor if rng.randf() < 0.45 else verde, Vector3(s * 51.8, 4.55, z), rng.randf_range(2.6, 4.6), rng.randf_range(1.2, 2.3), -s * PI * 0.5)
+	return sembrar(a, verde, flor)
+func sembrar(a, verde, flor):
 	var salida = []
 	st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
 		st.set_uv(Vector2(q[0], 1.0 - q[1])); st.set_normal(Vector3.BACK); st.add_vertex(Vector3(q[0] - 0.5, q[1], 0))
 	var malla = st.commit()
 	for par in [[verde, Vector3(0.92, 0.95, 0.86)], [flor, Vector3(2.3, 0.36, 2.5)]]:
+		if par[0].is_empty(): continue
 		var m = ShaderMaterial.new()
 		m.shader = preload("res://verde/Matas.gdshader")
 		m.set_shader_parameter("hojas", load("res://verde/matas.png"))

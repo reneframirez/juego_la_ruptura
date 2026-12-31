@@ -2,7 +2,7 @@ import os
 """Carta de luz (UV2) y horneado con Cycles de los mapas 1 a 6. uso: OCASO=<trabajo>/m<n> luz.py carta | luz.py sol|todo <muestras> [n: lado/2^n]"""
 import sys, json, numpy as np, math, time
 S = os.environ['OCASO'] + '/'; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); LADO = 3072 >> int(sys.argv[3] if len(sys.argv) > 3 else 0)
-C = json.load(open(S + 'conf.json')); SOL = np.array(C['sol'])
+C = json.load(open(S + 'conf.json')); LADO = LADO * C.get('lado', 3072) // 3072; SOL = np.array(C['sol'])
 def carta():
     D = dict(np.load(S + 'ocaso/obra.npz')); v, f, n, eje, pz, c = D['v'], D['f'], D['n'], D['eje'], D['pieza'], D['c']; T = len(f); P = v[f]; cen = P.mean(1)
     em = c[f[:, 0], 3] > .95; viejo = pz >= 10 ** 6; N = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
