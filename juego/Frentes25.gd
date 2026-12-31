@@ -1,17 +1,19 @@
 extends RefCounted
 const Mapas08 = preload("res://Mapas08.gd")
-const NAMES = ["Puente del Ocaso", "Puerto de Ceniza", "Estación Fantasma", "Acrópolis", "Distrito Neón", "Bosque Rojo", "Valparaíso"]
-const INFO = ["Murallas y bóvedas  ·  Pasarela inferior", "Contenedores  ·  Miradores portuarios", "Vagones abiertos  ·  Combate cercano", "Templos  ·  Mercado y catacumbas", "Pasarelas elevadas  ·  Garajes", "Cabañas  ·  Aserradero y río", "Ascensor  ·  Paseo y muelle"]
+const NAMES = ["Puente del Ocaso", "Puerto de Ceniza", "Estación Fantasma", "Acrópolis", "Distrito Neón", "Bosque Rojo", "Valparaíso", "Valle de los Titanes"]
+const INFO = ["Murallas y bóvedas  ·  Pasarela inferior", "Contenedores  ·  Miradores portuarios", "Vagones abiertos  ·  Combate cercano", "Templos  ·  Mercado y catacumbas", "Pasarelas elevadas  ·  Garajes", "Cabañas  ·  Aserradero y río", "Ascensor  ·  Paseo y muelle", "Mesetas  ·  Casas cúpula y torneo"]
 const BRIDGE = { "w": 90, "h": 45, "z": [-20, 20], "spawn": 84.5, "home": 68, "targets": ["Templo", "Central"], "lanes": ["Galería alta", "Mercado", "Bóvedas"] }
 const MODES = ["Duelo táctico", "Captura la bandera", "Bandera · Tres vidas", "Última resistencia"]
 const PAVEMENT = ["", "Concrete034_1K-JPG_Color.jpg", "Ground024_1K-JPG_Color.jpg", "cobblestone_floor_03_Diffuse.jpg", "MetalPlates006_1K-JPG_Color.jpg", "forest_ground_04_Diffuse.jpg", "valpo/adoquin.png"]
 const WALL = ["", "Concrete034_1K-JPG_Color.jpg", "Concrete034_1K-JPG_Color.jpg", "castle_brick_01_Diffuse.jpg", "MetalPlates004_1K-JPG_Color.jpg", "Concrete034_1K-JPG_Color.jpg", "valpo/hormigon.png"]
 var g
 var current = 0
-var grande = false  # Valparaiso extendido (zona7), solo en bandera, Golpe y fuga y Sabotaje
+var grande = false  # version extendida del mapa: bandera, Golpe y fuga y Sabotaje. Duelo y Carrera de armas usan la corta
+var propio = false  # todo menos el puente corto, que tiene ascensores y compuerta aparte
 var pick = 0
 var map = BRIDGE
 var details = [BRIDGE]
+var grandes = []
 var button
 var box
 var cards = []
@@ -20,10 +22,11 @@ var hover
 var back
 func setup(game):
 	g = game
-	for i in range(1, 8):
-		details.append(JSON.parse_string(FileAccess.get_file_as_string("res://frentes/zona%d.json" % i)))
+	for i in [1, 2, 3, 4, 5, 6, 8]: details.append(leer("zona%d" % i))
+	for i in 8: grandes.append(leer(["grande0", "grande1", "grande2", "grande3", "grande4", "grande5", "zona7", "grande8"][i]))
+func leer(f): return JSON.parse_string(FileAccess.get_file_as_string("res://frentes/%s.json" % f))
 func choose(i):
-	pick = clampi(i, 0, 6)
+	pick = clampi(i, 0, NAMES.size() - 1)
 	if button:
 		if g.war.menu: g.war.refresh()
 		button.text = "   " + NAMES[pick] + "      ›"
@@ -35,7 +38,7 @@ func ajustar():
 	if g.mode != "client": use(current + (10 if toca_grande() else 0))
 func toca_grande():
 	var d = g.duel
-	return current == 6 and d.enabled and not d.story and not g.last24.active and not g.war.measured and (g.rival.on or d.flag.rules > 0 or g.war.rule == 0)
+	return d.enabled and not d.story and not g.last24.active and not g.war.measured and (g.rival.on or d.flag.rules > 0 or g.war.rule == 0)
 func suelo(p):
 	# Altura del piso de los mapas con cerro
 	if current != 6: return 0.0
@@ -46,9 +49,10 @@ func suelo(p):
 			if p.x > e[0] and p.x < e[1]: return map.cerro * (-21.0 - p.z) / 7.0
 	return map.cerro
 func use(i):
-	grande = i == 16
-	current = 6 if grande else clampi(i, 0, 6)
-	map = details[7 if grande else current]
+	grande = i >= 10
+	current = clampi(i - 10 if grande else i, 0, NAMES.size() - 1)
+	propio = grande or current > 0
+	map = (grandes if grande else details)[current]
 	var d = g.duel
 	var alto = map.get("alto", [0, 0])
 	d.SITES = [Vector3(0, alto[0], map.z[0]), Vector3(0, alto[1], map.z[1])]
@@ -58,10 +62,9 @@ func use(i):
 func path():
 	return "res://frentes/zona%d" % current
 func assets():
-	if grande: return preload("res://Valpo10.gd").archivos()
-	if current == 6: return preload("res://Valpo06.gd").archivos()
-	if current == 0: return Array(preload("res://Ocaso08.gd").archivos())
-	if Mapas08.hay(current): return Mapas08.archivos(current)
+	if current == 6: return preload("res://Valpo10.gd").archivos() if grande else preload("res://Valpo06.gd").archivos()
+	if not propio: return Array(preload("res://Ocaso08.gd").archivos())
+	if Mapas08.hay(current, grande): return Mapas08.archivos(current, grande)
 	return preload("res://Arenas296.gd").archivos(current)
 func surface(q):
 	for i in range(map.surfaces.size() - 1, -1, -1):
@@ -78,12 +81,13 @@ func side_target(side, sign_z):
 	return safe_point(Vector3(side * map.w * 0.33, 0.0, lerpf(map.z[k], sign_z * (map.h - 5.0), 0.58)))
 func build(a, b):
 	var i = current
-	if grande: preload("res://Valpo10.gd").crear(a, b)
-	elif i == 6:
-		preload("res://Valpo06.gd").crear(a, b)
-	elif Mapas08.hay(i):
+	if i == 6:
+		if grande: preload("res://Valpo10.gd").crear(a, b)
+		else: preload("res://Valpo06.gd").crear(a, b)
+	elif Mapas08.hay(i, grande):
 		a.ocaso08 = true
-		Mapas08.crear(a, b, i)
+		Mapas08.crear(a, b, i, grande)
+		if i == 0: b.balcones(a)
 	else:
 		var env = a.atmosphere
 		var night = i in [2, 4]
@@ -155,7 +159,7 @@ func menu(b):
 	button.size.y = 42
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.add_theme_color_override("font_color", Color("78e7dd"))
-	button.tooltip_text = "Elegir uno de los siete escenarios de batalla libre"
+	button.tooltip_text = "Elegir uno de los ocho escenarios de batalla libre"
 	u.buttons.append(button)
 	box = u.panel(u.menu, Vector2.ZERO, Vector2(1280, 720), Color("06111a"))
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -164,9 +168,9 @@ func menu(b):
 	title = u.label(box, "Elige el escenario", 65, 48, 870, 54, 35, u.PAPER, true)
 	back = u.button(box, "Volver", 1058, 40, 151, close_menu)
 	back.focus_mode = Control.FOCUS_ALL
-	for i in 7:
+	for i in 8:
 		var x = 48 + i % 4 * 300
-		var ancho = 582 if i == 6 else 282
+		var ancho = 282
 		var y = 119 + int(i / 4) * 242
 		var panel = u.panel(box, Vector2(x, y), Vector2(ancho, 225), Color("102932"))
 		var tex = TextureRect.new()
@@ -190,18 +194,18 @@ func menu(b):
 		ctrl.mouse_exited.connect(restore)
 		for state in ["normal", "hover", "pressed", "focus"]: ctrl.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		cards.append([panel, tex, border, index, ctrl])
-	for i in 7:
+	for i in 8:
 		var c = cards[i][4]
-		c.focus_neighbor_left = c.get_path_to(cards[(i + 6) % 7][4])
-		c.focus_neighbor_right = c.get_path_to(cards[(i + 1) % 7][4])
+		c.focus_neighbor_left = c.get_path_to(cards[(i + 7) % 8][4])
+		c.focus_neighbor_right = c.get_path_to(cards[(i + 1) % 8][4])
 		c.focus_neighbor_top = c.get_path_to(cards[i - 4][4] if i >= 4 else back)
-		c.focus_neighbor_bottom = c.get_path_to(cards[mini(i + 4, 6)][4] if i < 4 else back)
-		c.focus_next = c.focus_neighbor_right if i < 5 else c.get_path_to(back)
+		c.focus_neighbor_bottom = c.get_path_to(cards[i + 4][4] if i < 4 else back)
+		c.focus_next = c.focus_neighbor_right if i < 7 else c.get_path_to(back)
 		c.focus_previous = c.focus_neighbor_left if i > 0 else c.get_path_to(back)
 	back.focus_next = back.get_path_to(cards[0][4])
-	back.focus_previous = back.get_path_to(cards[6][4])
+	back.focus_previous = back.get_path_to(cards[7][4])
 	back.focus_neighbor_bottom = back.get_path_to(cards[2][4])
-	back.focus_neighbor_top = back.get_path_to(cards[6][4])
+	back.focus_neighbor_top = back.get_path_to(cards[7][4])
 	back.focus_neighbor_left = back.focus_neighbor_bottom
 	back.focus_neighbor_right = back.focus_next
 	hover = u.label(box, "", 68, 611, 1140, 38, 20, u.AMBER, true)
@@ -212,16 +216,16 @@ func close_menu():
 func restore():
 	highlight(pick)
 func highlight(j):
-	for i in 7:
+	for i in 8:
 		var ink = Color("ffbd68") if i == j else (Color("7ee6dc") if i == pick else Color("617e8c"))
 		cards[i][0].color = Color("28393d" if j == i else "0c202a")
 		cards[i][1].modulate = Color.WHITE if j == i else Color(0.8, 0.83, 0.87)
 		cards[i][2].color = ink
 		cards[i][3].modulate = Color.WHITE if j == i else Color(0.6, 0.74, 0.8)
-	var d = details[j]
-	hover.text = "%s      /      %d × %d m      ·      A   %s       /       B   %s" % [NAMES[j], d.w * 2, d.h * 2, d.targets[0], d.targets[1]]
+	var d = details[j]; var e = grandes[j]
+	hover.text = "%s      /      Duelo y Carrera de armas  %d × %d m      ·      Maletín, Sabotaje y Bandera  %d × %d m" % [NAMES[j], d.w * 2, d.h * 2, e.w * 2, e.h * 2]
 func open_menu():
-	for i in 7:
+	for i in 8:
 		var file = "res://frentes/foto%d.jpg" % i
 		if not cards[i][1].texture and ResourceLoader.exists(file): cards[i][1].texture = load(file)
 	box.show()

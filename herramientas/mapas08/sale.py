@@ -21,7 +21,7 @@ if 'malla' in que:
     negra = np.asarray(T[i[:, 1], i[:, 0]]).astype(np.float32).max(1).reshape(2, -1).max(0) < .012; negra &= C['cielo'] > .5; negra &= (cen[:, 1] > 6) | (abs(cen[:, 0]) > C['w'] + 4) | (abs(cen[:, 2]) > C['h'] + 4); uv2 = uv2.copy(); uv2[f[negra]] = .4 / 1024; print('caras sin luz corregidas', negra.sum())
     u, g = np.unique(pz, return_inverse=True); lo = np.full((len(u), 3), 1e9); hi = -lo; np.minimum.at(lo, g, P.min(1)); np.maximum.at(hi, g, P.max(1)); m = np.sort(hi - lo, axis=1); fino = (((m[:, 1] < .3) & (u < 10 ** 6)) | ((m[:, 2] < 1.2) & (m[:, 1] < .4)) | ((m[:, 2] < 2.5) & (m[:, 1] < .25)))[g] & (capa != 15) & (pz < 2 * 10 ** 6); pc = ((lo + hi) / 2)[g]
     v2, bis = D['v2'], D['bis']; W, H = C['w'] + 14, C['h'] + 14; juego = (np.abs(pc[:, 0]) < W) & (np.abs(pc[:, 2]) < H) & (pc[:, 1] > -7) & (pz < 2 * 10 ** 6); reja = pz >= 3 * 10 ** 6
-    celda = np.floor((cen[:, 0] + W) / 25).astype(int).clip(0, 9) * 10 + np.floor((cen[:, 2] + H) / 25).astype(int).clip(0, 9); lejos = 1000 + np.floor((np.arctan2(cen[:, 0], -cen[:, 2]) / 6.2832 + .5) * 7.99).astype(int)
+    CX, CZ = max(25., W / 5), max(25., H / 5); celda = np.floor((cen[:, 0] + W) / CX).astype(int).clip(0, 9) * 10 + np.floor((cen[:, 2] + H) / CZ).astype(int).clip(0, 9); lejos = 1000 + np.floor((np.arctan2(cen[:, 0], -cen[:, 2]) / 6.2832 + .5) * 7.99).astype(int)
     grupos = [(100 + celda, juego & ~fino, v), (300 + celda, juego & fino, v), (500 + celda, juego & ~fino & ~bis, v2), (lejos, ~juego & ~reja & ~bis, v2), (7000 + (pz - 3 * 10 ** 6) // 10 ** 5, reja, v)]  # cerca, detalle fino, version simple para lejos, fondo, rejas
     L = []; B = open(OUT + 'malla.bin', 'wb'); col = np.c_[np.sqrt(np.clip(c[:, :3], 0, 1)), c[:, 3]]
     for clave, cual, V in grupos:
@@ -36,7 +36,7 @@ if 'luz' in que:
     from scipy.ndimage import median_filter
     ind = np.stack([median_filter(ind[..., i], 3) for i in range(3)], 2)
     if C.get('luces'): ind = limpia(ind, (lambda B: B[::len(B) // len(ind), ::len(B) // len(ind)])(np.load(S + 'ocaso/bloques.npy')))
-    e = max(1, len(sol) // 1024); ind[:e, :e] = np.array({1: (.46, .46, .48), 2: (.05, .07, .08), 3: (.50, .48, .50), 4: (.14, .10, .22), 5: (.40, .44, .42), 6: (.50, .54, .60), 7: (.50, .54, .60)}[C['mapa']]); sol[:e, :e] = .15 if C['fuerza'] > 1 else 0
+    e = max(1, len(sol) // 1024); ind[:e, :e] = np.array({0: (.42, .34, .44), 8: (.52, .50, .50), 1: (.46, .46, .48), 2: (.05, .07, .08), 3: (.50, .48, .50), 4: (.14, .10, .22), 5: (.40, .44, .42), 6: (.50, .54, .60), 7: (.50, .54, .60)}[C['mapa']]); sol[:e, :e] = .15 if C['fuerza'] > 1 else 0
     a = np.dstack([np.sqrt(np.clip(ind / 4, 0, 1)), np.sqrt(np.clip(sol, 0, 1))]); (np.clip(a * 255 + .5, 0, 255).astype(np.uint8)).tofile(OUT + 'luz.rgba'); print('luz', ind.mean((0, 1)), sol.mean())
 if 'tex' in que:
     T = S + 'tex/'; capas = [('castle_wall_slates', .5), ('rock_face_03', .35), ('rock_tile_floor_02', .28), ('blue_metal_plate', .3), ('concrete_wall_008', .5), ('clay_roof_tiles_02', .5), ('weathered_brown_planks', .6), ('rock_wall_08', .4), ('metal_plate', .3), ('box_profile_metal_sheet', .15), ('asphalt_02', .4), ('painted_plaster_wall', .4), ('long_white_tiles', .5), ('forest_ground_04', .8), ('leafy_grass', 1.05)]

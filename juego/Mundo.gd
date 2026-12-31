@@ -113,13 +113,14 @@ func generate(level, team, host, simulate_ai = true, initial = 2):
 		5:
 			if duel:
 				puente = load("res://Puente.gd").new()
-				if maps25 and maps25.current > 0: maps25.build(self, puente)
+				if maps25 and maps25.propio: maps25.build(self, puente)
 				else: puente.build(self)
 			else: plaza()
 	if duel:
-		if not maps25 or maps25.current != 6:
-			district294 = preload("res://Huella294.gd").new()
-			district294.install(self, maps25.current if maps25 else 0)
+		if not maps25 or maps25.current < 6:
+			if not maps25 or not maps25.grande:  # los grandes traen sus barrios en la malla
+				district294 = preload("res://Huella294.gd").new()
+				district294.install(self, maps25.current if maps25 else 0)
 			if maps25 and maps25.g.sala.active:
 				via01 = preload("res://Via01.gd").new()
 				via01.make(self)

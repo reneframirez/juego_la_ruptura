@@ -78,7 +78,7 @@ func show_menu():
 	update_map()
 	menu.move_to_front(); menu.show()
 func change_map():
-	pick = (pick + 1) % 6
+	pick = (pick + 1) % g.maps25.NAMES.size()
 	update_map()
 func update_map():
 	picture.texture = load("res://frentes/foto%d.jpg" % pick)

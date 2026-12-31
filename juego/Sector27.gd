@@ -13,7 +13,7 @@ var where = Vector2i(-99, -99)
 func create(game):
 	g = game
 	var a = g.arena
-	if (g.duel.enabled or g.phase == 8) and g.maps25.current > 0:
+	if (g.duel.enabled or g.phase == 8) and g.maps25.propio:
 		var candidates = []
 		for t in g.maps25.map.get("tapas", []):
 			var tapa = OccluderInstance3D.new()
@@ -38,8 +38,8 @@ func create(game):
 		var rng = RandomNumberGenerator.new()
 		rng.seed = 2712 + g.phase
 		grass = make_blades()
-		var radius = 144 if g.phase == 7 else (75 if g.phase == 1 else 65)
-		for i in (4500 if g.phase == 7 else 2300):
+		var radius = 144 if g.phase == 7 else (75 if g.phase == 1 else (108 if g.maps25.grande else 65))
+		for i in (4500 if g.phase == 7 else (5200 if g.maps25.grande else 2300)):
 			var q = Vector3(rng.randf_range(-radius, radius), 0, rng.randf_range(-radius, radius))
 			if g.sala.active and absf(absf(q.x) - 28.0) < 6.0 and absf(q.z - 9.0) < 3.0: continue
 			if g.phase == 1 and (absf(q.x) > 49 or absf(q.x) < 3.0): continue

@@ -154,7 +154,7 @@ func _draw():
 
 func bridge(g, me):
 	offset = 0.0
-	var front = g.maps25.current > 0
+	var front = g.maps25.propio
 	var m = g.maps25.map
 	ratio = minf(448.0 / m.w, 218.0 / m.h)
 	var d = g.duel
@@ -172,7 +172,7 @@ func bridge(g, me):
 	var size = Vector2(m.w, m.h) * ratio
 	var area = Rect2(center - size, size * 2.0)
 	if front:
-		draw_rect(area, Color(["", "263b47", "172f3c", "423932", "242742", "263c34", "244251"][g.maps25.current]))
+		draw_rect(area, Color(["33323f", "263b47", "172f3c", "423932", "242742", "263c34", "244251", "4a3a2c"][g.maps25.current]))
 		for x in range(-int(m.w), int(m.w), 10):
 			draw_line(at(Vector3(x, 0, -m.h)), at(Vector3(x, 0, m.h)), Color("bde4e91b"))
 		for z in range(-int(m.h), int(m.h), 10):

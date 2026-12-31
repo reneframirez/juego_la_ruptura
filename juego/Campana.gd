@@ -4553,7 +4553,7 @@ func control09(ver: int, j: bool, shot: bool, refill: bool, az: float, el: float
 func surface09(pos):
 	if phase == 7: return "grass" if pos.y - arena.altura(pos) < 0.3 else "timber"
 	if duel.enabled and duel.surface(pos) == "wood": return "timber"
-	if duel.enabled and maps25.current: return "steel" if duel.surface(pos) == "steel" else "wall"
+	if duel.enabled and maps25.propio: return "steel" if duel.surface(pos) == "steel" else "wall"
 	if duel.enabled: return "steel" if pos.x < -9 or pos.z > 11.0 else "wall"
 	if phase == 1:
 		for q in arena.REFUGIOS:

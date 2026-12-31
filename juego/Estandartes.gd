@@ -270,7 +270,7 @@ func bot_goal(id, p, a):
 	if order >= 0 and not a.get("met", false):
 		if pos.distance_to(d.SITES[order]) < 6.0: a.met = true
 		else: return d.SITES[order] + Vector3(sign_x * 2.0, 0.0, a.lane * 2.0)
-	if g.maps25.current:
+	if g.maps25.propio:
 		var front = g.maps25.map
 		if guard and order < 0 and g.crossing.pref[f] != 1 and pos.x * sign_x > 12.0:
 			return g.maps25.safe_point(Vector3(sign_x * front.w * 0.41, 0.0, front.z[int(g.crossing.pref[f] > 1)]))

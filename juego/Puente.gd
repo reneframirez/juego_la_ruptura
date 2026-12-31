@@ -22,13 +22,15 @@ var cerca = []
 var simples = []
 var gate_y = -1.0
 var activated = -1
-func build(a):
-	a.ocaso08 = true
-	Ocaso08.crear(a, self)
+func balcones(a):
 	var start = a.get_child_count()
 	miradores(a)
 	for node in a.get_children().slice(start):  # lo visible ya viene horneado; quedan sus colisiones y letreros
 		if node is MeshInstance3D: node.free()
+func build(a):
+	a.ocaso08 = true
+	Ocaso08.crear(a, self)
+	balcones(a)
 	grid = JSON.parse_string(FileAccess.get_file_as_string("res://fisica21.json"))
 	for row in grid:
 		var q = Vector3(row[0], row[1], row[2])

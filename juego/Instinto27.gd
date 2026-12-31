@@ -136,7 +136,7 @@ func path(p, a, pos, dest, holding):
 		routes += 1
 		a.next = 0.39 + 0.04 * p.slot
 		a.last_path = dest
-		if g.maps25.current: dest = g.maps25.safe_point(dest)
+		if g.maps25.propio: dest = g.maps25.safe_point(dest)
 		var stuck = pos.distance_to(a.progress) < 0.245 and dist > 1.65 and not holding and a.elapsed > 1.0
 		a.stall = a.stall + 1 if stuck else 0
 		if a.stall > 1:

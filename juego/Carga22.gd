@@ -21,7 +21,7 @@ func begin05(g):
 	var image = "res://Umbral10.jpg"
 	var tip = ""
 	if quick:
-		image = "res://frentes/foto%d.jpg" % clampi(g.maps25.current, 0, 6)
+		image = "res://frentes/foto%d.jpg" % g.maps25.current
 		if g.sala.active:
 			tip = g.sala.MODES[g.sala.kind].to_upper() + "    /    " + preload("res://Partida05.gd").RULES[g.sala.kind][0]
 		else: tip = "Suelta Ctrl al salir de una cobertura para volver a ponerte de pie."

@@ -156,7 +156,7 @@ static func calidad(b, v):
 		b.material.shader = sombreado(v == 0)
 		var seco = float(b.material.get_shader_parameter("charcos") if b.material.get_shader_parameter("charcos") != null else 0.0) <= 0.0
 		for p in b.simples + b.lejanos: p.material_override = b.far_mat if v == 0 or (v == 1 and seco) else b.material
-	for n in ["Galeria", "Entradas", "GaleriaAlta", "SueloDePasos"] if not b.finos.is_empty() and b.arena08.maps25 and b.arena08.maps25.current > 0 else ["Galeria"]:
+	for n in ["Galeria", "Entradas", "GaleriaAlta", "SueloDePasos"] if not b.finos.is_empty() and b.arena08.maps25 and b.arena08.maps25.propio else ["Galeria"]:
 		var vieja = b.arena08.get_node_or_null(n)
 		if vieja:  # lo mismo ya viene horneado
 			vieja.set_script(null)

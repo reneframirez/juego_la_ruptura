@@ -196,7 +196,7 @@ func tune(i, delta):
 	if s.g.mode != "host" or s.waiting: return
 	match i:
 		0: s.kind = posmod(s.kind + delta, s.MODES.size())
-		1: s.map = posmod(s.map + delta, 7)
+		1: s.map = posmod(s.map + delta, s.g.maps25.NAMES.size())
 		2: s.cap = clampi(s.cap + delta, maxi(2, s.humans.size()), 10)
 		3:
 			s.bots = clampi(s.bots + delta, 0, 10 - s.humans.size())

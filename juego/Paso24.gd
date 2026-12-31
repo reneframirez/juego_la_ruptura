@@ -97,7 +97,7 @@ func build():
 	mat.albedo_color = Color(0.52, 0.85, 0.88, 0.23)
 	mat.roughness = 0.15
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	if g.maps25.current:
+	if g.maps25.propio:
 		for row in g.maps25.map.boards:
 			shield(Vector3(row[0], row[1], row[2]), row[3], mat)
 		for part in glass: Juntar.grupo(part[0])
@@ -185,7 +185,7 @@ func update_gate():
 	if not is_instance_valid(gate): return
 	gate.position.y = GATE.y - 2.89 * smoothstep(0.0, 0.89, g.stage_time - open) if open >= 0 else GATE.y
 func interact(p):
-	if not ready or g.maps25.current or p.dead > 0 or not g.duel.is_live(): return
+	if not ready or g.maps25.propio or p.dead > 0 or not g.duel.is_live(): return
 	if open < 0 and p.body.position.distance_to(GATE) < 3.45:
 		open = g.stage_time
 		g.announce("Pasarela inferior   /   Compuerta desbloqueada")
@@ -226,7 +226,7 @@ func sample():
 					break
 		pref[f] = route[f].find(route[f].max()) if route[f].max() > 4.0 else 1
 func draw(p):
-	if not ready or g.maps25.current: return
+	if not ready or g.maps25.propio: return
 	update_gate()
 	hint.hide()
 	for i in lift.size():

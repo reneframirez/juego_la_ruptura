@@ -97,7 +97,7 @@ func setup(owner):
 		text(box, ["MÁS VICTORIAS JUNTOS", "QUIÉN MÁS TE ELIMINÓ", "COPAS GANADAS"][i], 16, 12, 340, 30, 15, GOLD, true)
 		hist_info.append(text(box, "", 16, 42, 345, 40, 21, WHITE, true))
 	text(history, "VICTORIAS POR ESCENARIO", 65, 432, 700, 30, 15, TEAL, true)
-	for k in 7:
+	for k in 8:
 		var b = block(history, 65 + 291 * (k % 4), 476 + 73 * int(k / 4), 280, 63, "122c38")
 		var image = TextureRect.new()
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -132,7 +132,7 @@ func open():
 	hist_info[6].text = best(data.get("socios", { }))
 	hist_info[7].text = best(data.get("rivales", { }))
 	hist_info[8].text = str(data.get("titulos", 0)) + " de " + str(data.get("copas", 0))
-	for i in 7:
+	for i in 8:
 		var pair = data.get("mapas", { }).get(g.maps25.NAMES[i], [0, 0])
 		hist_maps[i][0].texture = load("res://frentes/foto%d.jpg" % i)
 		hist_maps[i][1].text = "%d / %d" % [pair[0], pair[1]]

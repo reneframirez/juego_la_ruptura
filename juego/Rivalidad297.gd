@@ -9,7 +9,7 @@ const GIFT = 820
 const KIT = 821
 const VEST = 822
 const LOOT = 823
-const SIDE = [0, 0, 0, 0, 1, 0, 0]
+const SIDE = [0, 0, 0, 0, 1, 0, 0, 0]
 var g
 var d
 var on = false

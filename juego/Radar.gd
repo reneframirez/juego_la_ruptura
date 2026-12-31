@@ -15,7 +15,7 @@ func _draw():
 	var factor = minf(90.0 / m.w, 45.0 / m.h)
 	var span = Vector2(m.w, m.h) * factor
 	draw_rect(Rect2(center - span, span * 2.0), Color("304350a3"))
-	if g.maps25.current:
+	if g.maps25.propio:
 		if arena02 != g.maps25.codigo() or not plate02:
 			arena02 = g.maps25.codigo()
 			var grid = Image.create(196, 104, false, Image.FORMAT_RGBA8)
@@ -36,7 +36,7 @@ func _draw():
 	for i in 2:
 		var col = Color("ffd183" if i == 0 else "74eaff")
 		var q = center + Vector2(0, d.SITES[i].z) * factor
-		if not g.maps25.current:
+		if not g.maps25.propio:
 			draw_rect(Rect2(8, 7 + 76 * i, 180, 14), Color(col, 0.14))
 			draw_rect(Rect2(8 + 157 * i, 45, 23, 14), Color("698494"))
 			for j in [-1, 1]:
@@ -45,7 +45,7 @@ func _draw():
 		draw_circle(q, 11, Color("bb3e26") if i == d.armed else Color("071018"))
 		if (g.last24.active and i == g.last24.site) or (not g.last24.active and i == d.orders[g.team[g.slot]]): draw_arc(q, 12.0, 0, TAU, 24, col, 1.7, true)
 		draw_string(text, q + Vector2(-5, 5), "A" if i == 0 else "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
-	if not g.maps25.current: draw_rect(Rect2(center - Vector2(4, 4), Vector2(8, 8)), Color("9b9186"))
+	if not g.maps25.propio: draw_rect(Rect2(center - Vector2(4, 4), Vector2(8, 8)), Color("9b9186"))
 	if g.rival.on:
 		for j in 2:
 			if g.sector.applied > 0 and g.sector.applied & (1 << j):

@@ -149,8 +149,8 @@ func spawn(p, normal):
 	var high = -INF
 	var side = signf(normal.x)
 	for i in [0, -1, 1]:
-		var target = normal if i == 0 else Vector3(side * (g.maps25.map.w - 6.0 if g.maps25.current else 81.0), 0.05, i * 12.5)
-		if i != 0 and g.maps25.current:
+		var target = normal if i == 0 else Vector3(side * (g.maps25.map.w - 6.0 if g.maps25.propio else 81.0), 0.05, i * 12.5)
+		if i != 0 and g.maps25.propio:
 			target = g.maps25.safe_point(target)
 			target.y = 0.05
 		var rating = 100.0

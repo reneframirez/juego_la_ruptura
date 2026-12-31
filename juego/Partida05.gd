@@ -74,12 +74,12 @@ func setup(owner):
 		var badge = c.text(b, "✓", 364, 4, 43, 27, 20, ACCENT, true, 1)
 		cards.append([b, st, top, sub, badge])
 		m.choices.append(b)
-	for k in 7:
-		var w = 371 if k == 6 else 181
+	for k in 8:
+		var w = 181
 		var b = btn(p, "", 484 + k % 4 * 190, 138 + int(k / 4) * 150, w, 142, pick_map.bind(k))
 		var pic = c.picture(b, "res://frentes/foto%d.jpg" % k, 3, 3, w - 6, 99)
 		var label = c.text(b, s.g.maps25.NAMES[k], 10, 102, w - 18, 37, 14, WHITE, true)
-		if k == 6:
+		if k == 7:
 			var tag = c.panel(b, 10, 9, 77, 25, "092735")
 			c.text(tag, "NUEVO", 0, 0, 77, 25, 13, ACCENT, true, 1)
 		var ok = c.panel(b, w - 41, 9, 31, 27, ACCENT)

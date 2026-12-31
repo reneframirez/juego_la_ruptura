@@ -50,8 +50,8 @@ func start(game, arg):
 	if arg.begins_with("qa07-trabas"):
 		await trabas(int(arg.right(1)))
 		return
-	if arg == "qa07-grande":
-		await grande10()
+	if arg.begins_with("qa07-grande"):
+		await grande10(int(arg.right(1)) if arg != "qa07-grande" else 6)
 		return
 	if arg == "qa07-fotomale":
 		await fotomale()
@@ -89,6 +89,9 @@ func start(game, arg):
 	if arg.begins_with("qa07-barrio"):
 		await barrio(int(arg.substr(11, 1)), int(arg.substr(12, 1)))
 		return
+	if arg.begins_with("qa07-amplio"):  # como qa07-mapa, con la version grande
+		await mapa08(int(arg.substr(11, 1)), int(arg.substr(12, 1)), 0)
+		return
 	if arg.begins_with("qa07-mapa"):
 		await mapa08(int(arg.substr(9, 1)), int(arg.substr(10, 1)))
 		return
@@ -122,8 +125,8 @@ func start(game, arg):
 	if arg.begins_with("qa07-fotos"):
 		await fotos(int(arg.right(1)))
 		return
-	var mapa = int(arg.right(1)) if arg.begins_with("qa07-gancho") else 6
-	if mapa == 7: await sala(0, 6, 1, 1)  # el Valparaiso grande
+	var mapa = int(arg.substr(11)) if arg.begins_with("qa07-gancho") else 6  # 0-7 cortos, 10-17 grandes
+	if mapa > 9: await sala(0, mapa - 10, 1, 1)
 	else:
 		g.maps25.choose(mapa)
 		g.duel.launch(false, 4)
@@ -792,9 +795,9 @@ func costo(m, n):
 	for q in obra: q.visible = true
 	g.ui.visible = false; await medir("interfaz"); g.ui.visible = true
 	cerrar("costo")
-func mapa08(m, n):
+func mapa08(m, n, tipo = 2):
 	# qa07-mapa<mapa><calidad>: seis vistas repartidas, con tiempo por cuadro
-	await sala(2, m, 1, 1)
+	await sala(tipo, m, 1, 1)
 	g.quality.active = n
 	g.quality.apply()
 	p = g.peers[1]
@@ -1296,28 +1299,30 @@ func fotomale():
 	await foto("explota")
 	cerrar("fotomale")
 
-func grande10():
-	# Valparaiso grande: tamaño segun el modo, todo conectado y bots que llegan a cada punto
+func grande10(i = 6):
+	# Mapa grande: tamaño segun el modo, todo conectado y bots que llegan a cada punto
 	g.quality.limit = 0
-	await sala(0, 6, 3, 2)
+	await sala(0, i, 3, 2)
 	var m = g.maps25; var d = g.duel; var a = g.arena
-	assert_ok(m.grande and m.map.w == 104 and m.codigo() == 16, "Golpe y fuga usa el mapa grande")
-	assert_ok(absf(d.SITES[0].y - 3.4) < 0.01 and d.SITES[1].y == 0.0, "A esta en el cerro y B en el puerto")
-	for t in [[Vector3(0, 0, -45), 3.4], [Vector3(-54, 0, -24.5), 1.7], [Vector3(0, 0, 0), 0.0]]: assert_ok(absf(m.suelo(t[0]) - t[1]) < 0.01, "Altura del suelo en %s" % t[0])
-	var base = Vector3(-96, 0, 0)
-	for q in [["A", d.SITES[0]], ["B", d.SITES[1]], ["rival", Vector3(96, 0, 0)]]:
+	var w = int(m.map.w); var h = int(m.map.h); var sp = int(m.map.spawn)
+	assert_ok(m.grande and w > m.details[i].w and m.codigo() == 10 + i, "Golpe y fuga usa el mapa grande de " + m.NAMES[i])
+	if i == 6:
+		assert_ok(absf(d.SITES[0].y - 3.4) < 0.01 and d.SITES[1].y == 0.0, "A esta en el cerro y B en el puerto")
+		for t in [[Vector3(0, 0, -45), 3.4], [Vector3(-54, 0, -24.5), 1.7], [Vector3(0, 0, 0), 0.0]]: assert_ok(absf(m.suelo(t[0]) - t[1]) < 0.01, "Altura del suelo en %s" % t[0])
+	var base = Vector3(-sp, 0, 0)
+	for q in [["A", d.SITES[0]], ["B", d.SITES[1]], ["rival", Vector3(sp, 0, 0)]]:
 		var r = a.path(base, m.safe_point(q[1])); var largo = 0.0
-		for i in range(1, r.size()): largo += r[i].distance_to(r[i - 1])
+		for k in range(1, r.size()): largo += r[k].distance_to(r[k - 1])
 		print("RESULTADO07 camino a %s: %.0f m" % [q[0], largo]); assert_ok(largo > 90.0, "Hay camino a " + q[0])
 	# Suelo libre sin acceso: inundacion desde la base
-	var libre = 0; var visto = { Vector2i(-96, 0): 1 }; var cola = [Vector2i(-96, 0)]
+	var libre = 0; var visto = { Vector2i(-sp, 0): 1 }; var cola = [Vector2i(-sp, 0)]
 	while not cola.is_empty():
 		var c = cola.pop_back()
 		for e in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var v = c + e
 			if a.red.is_in_boundsv(v) and not a.red.is_point_solid(v) and not visto.has(v): visto[v] = 1; cola.append(v)
-	for x in range(-103, 104):
-		for z in range(-71, 72): libre += int(not a.red.is_point_solid(Vector2i(x, z)))
+	for x in range(-w + 1, w):
+		for z in range(-h + 1, h): libre += int(not a.red.is_point_solid(Vector2i(x, z)))
 	print("RESULTADO07 celdas %d, con acceso %d" % [libre, visto.size()]); assert_ok(libre - visto.size() < 12, "Todo el suelo libre se alcanza")
 	# Un bot sin rivales lleva el maletin a cada punto
 	for o in g.peers.values(): o.protect = 99999.0
@@ -1329,18 +1334,18 @@ func grande10():
 	for k in 2:
 		d.phase = d.VIVA; d.armed = -1; g.timer = 100.0; g.golpe.owner = -1
 		for o in g.peers.values(): if o != bot: o.dead = 99999.0
-		bot.body.position = a.free_place(Vector3(96 if g.team[bot.slot] == 1 else -96, 0, 6)) - Vector3.UP * 0.98
+		bot.body.position = a.free_place(Vector3(sp if g.team[bot.slot] == 1 else -sp, 0, 6)) - Vector3.UP * 0.98
 		g.golpe.take(bot); g.golpe.route = k; d.orders = [-1, -1]
 		var t0 = g.stage_time; var lejos = 0.0
 		while d.armed < 0 and g.stage_time - t0 < 60.0:
 			for n in 2: control_vivos(bot)
 			await get_tree().physics_frame
 		print("RESULTADO07 bot planta en %s a los %.1f s, en %s" % ["AB"[k], g.stage_time - t0, bot.body.position]); assert_ok(d.armed == k, "El bot llega y planta en " + "AB"[k])
-	cerrar("grande")
+	cerrar("grande%d" % i)
 func control_vivos(bot):
 	# que la ronda no termine por falta de rivales
 	for o in g.peers.values():
-		if g.team[o.slot] != g.team[bot.slot]: o.dead = 0.0; o.hp = 150; o.body.position = Vector3(100 if g.team[o.slot] == 1 else -100, 0.1, 30); o.protect = 9999.0; return
+		if g.team[o.slot] != g.team[bot.slot]: o.dead = 0.0; o.hp = 150; o.body.position = Vector3((g.maps25.map.spawn + 2) * (1 if g.team[o.slot] == 1 else -1), 0.1, 5); o.protect = 9999.0; return
 
 func barrio(n, mitad):
 	# qa07-barrio<calidad><mitad 0-2>: recorrido por Valparaiso grande, con tiempo por cuadro

@@ -507,7 +507,7 @@ func bot(id, p, dt):
 		if pos.distance_to(dest) < 3.0: dest = pos
 
 	if phase == VIVA and a.elapsed < 12.0 and absf(pos.x) > 18.0 and ((round_id + p.slot) % 3 == 0 or (attacking and a.lane < 0)):
-		if g.maps25.current:
+		if g.maps25.propio:
 			if absf(pos.z) < absf(SITES[goal].z) - 3.0 and a.elapsed < 6.0: dest = g.maps25.side_target(side, -1 if goal == 0 else 1)
 		else:
 			var z = -38.0 if goal == 0 else 38.0
@@ -642,7 +642,7 @@ func bot(id, p, dt):
 	g.take_input(id, Vector2(dir.x, dir.z), az, el, not target and pos.distance_to(dest) > 9 and not holding, false, shoot, reload27)
 	if shoot and target: g.armas.bot(id, p, a, best)
 func surface(q):
-	if g.maps25.current: return g.maps25.surface(q)
+	if g.maps25.propio: return g.maps25.surface(q)
 	if absf(q.z) > 19 and absf(q.z) < 25 and absf(q.x) > 46 and absf(q.x) < 68 and q.y > 0.2: return "wood"
 	if q.y > 6.5: return "wood"
 	if q.z > 31.0 or (q.x < -34.0 and absf(q.z) < 7.0): return "steel"
