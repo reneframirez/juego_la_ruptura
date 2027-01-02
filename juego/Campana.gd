@@ -557,6 +557,7 @@ func enter(ver: int, next: int, players: Dictionary, teams: Array, win: int, mar
 	pending = true
 	build_stage(next)
 func build_stage(next):
+	paciencia(true)
 	if sala.active: sala.play()
 	busy = true
 	last_move05 = -1
@@ -740,6 +741,15 @@ func build_stage(next):
 func loaded(ver: int):
 	var id = multiplayer.get_remote_sender_id()
 	if mode == "host" and serial == ver and roster.has(id): ack[id] = true
+# Un PC lento deja de responder varios segundos mientras carga un mapa: la red lo espera hasta 90 s y despues vuelve a lo normal
+func paciencia(cargando):
+	paciente = cargando
+	var link = multiplayer.multiplayer_peer
+	if not link is ENetMultiplayerPeer or link.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED: return
+	for id in multiplayer.get_peers():
+		var par = link.get_peer(id)
+		if par: par.set_timeout(0, 90000 if cargando else 8000, 90000 if cargando else 30000)
+var paciente = false
 func release_load():
 	ui.loadbox.hide()
 	if phase in [1, 2, 4, 5, 7, 8] and not ui.pause.visible: resume()
@@ -2332,6 +2342,7 @@ func _physics_process(dt):
 		return
 	if busy or phase < 0 or not room_link_ready(): return
 	tick += 1
+	if pending != paciente: paciencia(pending)
 	if mode != "client":
 		pending = (false in ack.values()) or (mode == "host" and roster.size() < (wild.number if phase == 7 else (war.expected if duel.enabled else (ecos.count() if ecos.active else 4))) and phase not in [0, 6])
 		if not pending and ui.loadbox.visible: release_load()

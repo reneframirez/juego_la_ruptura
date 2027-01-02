@@ -356,7 +356,7 @@ func home(n):
 	var side = 1 if n % 2 else -1
 	var m = g.maps25.map
 	var q = g.maps25.safe_point(Vector3(side * (m.spawn - 2), 0, (-1 if n < 2 else 1) * m.h * 0.56))
-	q.y = 0.05
+	q.y = g.maps25.suelo(q) + 0.05
 	return q
 func safe_spawn(p, base):
 	if rule != FFA: return g.squad.spawn(p, base)

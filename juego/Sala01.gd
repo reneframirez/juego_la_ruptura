@@ -99,7 +99,7 @@ func recover(id):
 	g.NAMES[n] = labels[id]
 	g.room01.rpc_id(id, [cap, bots, skill, balance, replace, kind, map, humans, labels, sides, "", online])
 	g.roster23.rpc(g.NAMES, g.suits291, g.bench292.slots)
-	g.enter.rpc_id(id, g.serial, 5, g.roster, g.team, g.victor, g.points, g.elimination, true, g.classic, map, g.duel.flag.rules, false, g.war.config(), g.ecos.pack(), g.suits291, g.bench292.slots, false, false)
+	g.enter.rpc_id(id, g.serial, 5, g.roster, g.team, g.victor, g.points, g.elimination, true, g.classic, g.maps25.codigo(), g.duel.flag.rules, false, g.war.config(), g.ecos.pack(), g.suits291, g.bench292.slots, false, false)
 	g.announce(labels[id] + " ha vuelto a la partida")
 
 var entered = { }

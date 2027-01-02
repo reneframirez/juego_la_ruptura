@@ -41,6 +41,24 @@ func start(game, arg):
 	if arg.begins_with("qa07-male") and (arg.ends_with("-host") or arg.ends_with("-cliente")):  # qa07-male<mapa>-host
 		await lan_maletin(arg.ends_with("-host"), 6 if arg[9] == "-" else int(arg[9]))
 		return
+	if arg.begins_with("qa07-nace") and (arg.ends_with("-host") or arg.ends_with("-cliente")):  # qa07-nace<mapa>-host
+		await nacer(arg.ends_with("-host"), int(arg[9]))
+		return
+	if arg.begins_with("qa07-vista"):  # qa07-vista-host|-cliente  partidas seguidas: lo que ve el invitado en su pantalla
+		await vista_lan(arg.ends_with("-host"))
+		return
+	if arg.begins_with("qa07-vuelve") and (arg.ends_with("-host") or arg.ends_with("-cliente")):  # qa07-vuelve<mapa>-host  corte y regreso
+		await vuelve(arg.ends_with("-host"), int(arg[11]), false)
+		return
+	if arg.begins_with("qa07-pega") and (arg.ends_with("-host") or arg.ends_with("-cliente")):  # qa07-pega<mapa>-host  el invitado se queda pegado cargando
+		await vuelve(arg.ends_with("-host"), int(arg[9]), true)
+		return
+	if arg.begins_with("qa07-pisos"):  # qa07-pisos<m|m+10 grande>
+		await pisos(int(arg.trim_prefix("qa07-pisos")))
+		return
+	if arg.begins_with("qa07-oculto"):  # qa07-oculto<m|m+10 grande> [calidad] [semilla]
+		await oculto(int(arg.trim_prefix("qa07-oculto")))
+		return
 	if arg == "qa07-maletin":
 		await maletin()
 		return
@@ -1096,6 +1114,195 @@ func lan_maletin(anfitrion, mapa = 6):
 		assert_ok(await esperar(func(): return d.phase >= d.CORTE, 8), "Ve el final  " + d.msg)
 		push_key(KEY_E, false)
 	cerrar("maletin-lan " + ("anfitrion" if anfitrion else "invitado"))
+
+func oculto(n):
+	# Recorre puntos al azar: lo que se ve no puede cambiar por ocultar lo tapado, ni haber pantallas casi negras
+	var extra = OS.get_cmdline_user_args()
+	g.quality.limit = 0
+	await sala(0 if n >= 10 else 2, n % 10, 1)
+	g.quality.adaptive = false; g.quality.active = int(extra[1]) if extra.size() > 1 else 1; g.quality.apply()
+	await delay(0.4)
+	g.set_physics_process(false); g.set_process(false)
+	for x in get_tree().root.find_children("*", "CanvasLayer", true, false): x.visible = false
+	for x in g.get_children(): if x is CanvasItem: x.visible = false
+	if g.gun: g.gun.visible = false
+	var rng = RandomNumberGenerator.new(); rng.seed = int(extra[2]) if extra.size() > 2 else 5
+	var negro = int(extra[3]) if extra.size() > 3 else 2000
+	var m = g.maps25.map; var vp = get_viewport(); var fin = Time.get_ticks_msec() + 40000; var k = 0; var malos = 0; var negros = 0
+	while Time.get_ticks_msec() < fin:
+		var q = g.arena.free_place(Vector3(rng.randf_range(-m.w, m.w) * 0.97, 0, rng.randf_range(-m.h, m.h) * 0.97)) - Vector3.UP * 1.06
+		q += Vector3(rng.randf_range(-0.45, 0.45), 1.55 if rng.randf() < 0.75 else rng.randf_range(1.0, 2.9), rng.randf_range(-0.45, 0.45))
+		g.cam.global_position = q
+		g.cam.rotation = Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, 0)
+		var im = []
+		for on in [true, false]:
+			vp.use_occlusion_culling = on
+			for i in 2: await RenderingServer.frame_post_draw
+			var c = vp.get_texture().get_image(); c.resize(96, 54, Image.INTERPOLATE_BILINEAR); im.append(c)
+		var dif = 0; var osc = 0
+		for y in 54:
+			for x in 96:
+				var c0 = im[0].get_pixel(x, y); var c1 = im[1].get_pixel(x, y)
+				if absf(c0.r - c1.r) + absf(c0.g - c1.g) + absf(c0.b - c1.b) > 0.25: dif += 1
+				if c0.get_luminance() < 0.03: osc += 1
+		k += 1
+		if dif > 50 or osc > negro:
+			malos += int(dif > 50); negros += int(osc > negro)
+			print("  nace oculto m%d %s giro %.2f distinto %.1f%% negro %.1f%%" % [n, g.cam.position.snappedf(0.01), g.cam.rotation.y, dif / 51.84, osc / 51.84])
+			if malos + negros <= 6:
+				vp.use_occlusion_culling = true
+				for i in 2: await RenderingServer.frame_post_draw
+				await foto("oculto%d" % (malos + negros))
+	print("RESULTADO07 oculto%d vistas=%d cambian=%d negras=%d fallos=%d" % [n, k, malos, negros, malos + negros])
+	get_tree().quit(0)
+func piso(q, alto = 1.2):
+	# Distancia del cuerpo al suelo solido que tiene debajo; INF si no hay nada
+	var r = PhysicsRayQueryParameters3D.create(q + Vector3.UP * alto, q + Vector3.DOWN * 30.0, 1)
+	var h = g.get_world_3d().direct_space_state.intersect_ray(r)
+	return INF if h.is_empty() else q.y - h.position.y
+func techo_abajo(q):
+	# Si el terreno empieza por encima de los pies, el jugador esta enterrado
+	var r = PhysicsRayQueryParameters3D.create(q + Vector3.UP * 30.0, q + Vector3.UP * 0.3, 1)
+	var h = g.get_world_3d().direct_space_state.intersect_ray(r)
+	return 0.0 if h.is_empty() else h.position.y - q.y
+func pisos(n):
+	# Todas las salidas y reapariciones de cada regla, comparadas con el suelo y los choques reales
+	g.quality.limit = 0
+	await sala(0 if n >= 10 else 2, n % 10, 9)
+	g.set_physics_process(false); g.set_process(false)
+	var casos = []
+	for o in g.peers.values(): casos.append(["sala%d inicio" % g.sala.kind, o.slot, g.duel.home(o.slot)])
+	var gente = g.peers.values(); var antes = gente.map(func(o): return o.body.position)
+	for o in gente:
+		for quien in gente:
+			# un rival parado en cada salida obliga a buscar las alternativas
+			if g.team[quien.slot] != g.team[o.slot]: quien.body.position = antes[gente.find(o)]
+			casos.append(["sala%d vuelta" % g.sala.kind, o.slot, g.war.safe_spawn(o, g.duel.home(o.slot))])
+			quien.body.position = antes[gente.find(quien)]
+	g.sala.active = false; var rv = g.rival.on
+	for regla in [0, 3, 4, 5, 6, 7]:
+		for riv in ([false, true] if regla == 0 else [false]):
+			g.war.rule = regla; g.rival.on = riv
+			for o in gente:
+				if o.slot > 3: continue
+				casos.append(["antiguo regla %d%s inicio" % [regla, " riv" if riv else ""], o.slot, g.duel.home(o.slot)])
+				for quien in gente:
+					if quien == o or quien.slot > 3: continue
+					quien.body.position = g.duel.home(o.slot)
+					casos.append(["antiguo regla %d%s vuelta" % [regla, " riv" if riv else ""], o.slot, g.war.safe_spawn(o, g.duel.home(o.slot))])
+					quien.body.position = antes[gente.find(quien)]
+	g.rival.on = rv
+	var forma = CapsuleShape3D.new(); forma.radius = 0.3; forma.height = 1.5
+	var vistos = {}
+	for c in casos:
+		var q = c[2]; var clave = "%s %s" % [c[0], q.snappedf(0.1)]
+		if vistos.has(clave): continue
+		vistos[clave] = 1
+		var suelo = g.maps25.suelo(q)
+		var pr = PhysicsShapeQueryParameters3D.new(); pr.shape = forma; pr.collision_mask = 1; pr.transform.origin = q + Vector3.UP * 1.1
+		var dentro = not g.get_world_3d().direct_space_state.intersect_shape(pr, 1).is_empty()
+		if q.y < suelo - 0.15 or dentro or piso(q) > 1.5:
+			failures += 1; print("  nace MAL m%d %s slot %d %s suelo %.2f dentro %s piso %.2f" % [n, c[0], c[1], q.snappedf(0.01), suelo, dentro, piso(q)])
+	print("RESULTADO07 pisos%d puntos=%d fallos=%d" % [n, vistos.size(), failures])
+	get_tree().quit(0)
+func vista_lan(anfitrion):
+	var orden = OS.get_cmdline_user_args()[1].split(",")  # p. ej. 62,60  mapa y modo
+	if anfitrion:
+		g.sala.map = int(orden[0][0]); g.sala.kind = int(orden[0][1]); g.sala.cap = 4; g.sala.bots = 1; g.sala.host("", false)
+		assert_ok(await esperar(func(): return g.roster.keys().any(func(k): return k > 1) or g.sala.humans.size() > 1, 40), "Entra el invitado")
+	else:
+		await delay(3.0); g.sala.join("127.0.0.1", "")
+	var previa = -1; var k = 0
+	for o in orden:
+		if anfitrion:
+			await delay(1.0)
+			g.sala.map = int(o[0]); g.sala.kind = int(o[1]); g.sala.refresh()
+			await delay(0.5); g.sala.start()
+		var ok = await esperar(func(): return g.serial != previa and g.phase == 5 and not g.busy and not g.pending and g.peers.has(g.local_id), 90)
+		assert_ok(ok, "partida %s cargada  codigo %d serie %d  t %.1f  listos %s" % [o, g.maps25.codigo(), g.serial, Time.get_unix_time_from_system() - 1.7e9, g.ack])
+		if not ok: break
+		previa = g.serial
+		if anfitrion:
+			for x in g.peers.values(): x.protect = 9999.0
+			await esperar(func(): return g.phase < 0, 24)
+			g.sala.lobby("")
+		else:
+			await delay(2.0)
+			var me = g.peers[g.local_id]
+			print("  nace vista %s codigo %d calidad %d pos %s suelo %.2f cam %s slot %d" % [o, g.maps25.codigo(), g.quality.active, me.body.position, g.maps25.suelo(me.body.position), g.cam.position, me.slot])
+			await foto("vista%d_%s" % [k, o])
+			await delay(1.0)
+			g.yaw += 1.6
+			await delay(0.5); await foto("vista%d_%s_b" % [k, o])
+			await esperar(func(): return g.phase < 0, 60)
+		k += 1
+	cerrar("vista")
+func vuelve(anfitrion, mapa, pegado):
+	# El invitado se corta (o su PC no responde 20 s al cargar). Tiene que quedar en el MISMO mapa y parado en el suelo
+	if anfitrion:
+		g.sala.map = mapa; g.sala.kind = 0; g.sala.cap = 6; g.sala.bots = 2
+		g.sala.host("", false)
+		assert_ok(await esperar(func(): return g.sala.humans.size() > 1, 25), "Entra el invitado")
+		await delay(0.6); g.sala.start()
+	else:
+		await delay(2.0); g.sala.join("127.0.0.1", "")
+		if pegado:
+			await esperar(func(): return g.phase == 5, 20)
+			OS.delay_msec(20000)
+	assert_ok(await esperar(func(): return g.phase == 5 and not g.busy and not g.pending and g.peers.size() >= 4, 45), "cargado, codigo %d" % g.maps25.codigo())
+	if anfitrion:
+		for o in g.peers.values(): o.protect = 9999.0
+		if pegado: assert_ok(g.sala.humans.size() > 1 and g.ack.size() > 1, "El invitado lento sigue en la sala")
+		else:
+			assert_ok(await esperar(func(): return g.sala.humans.size() == 1, 25), "El anfitrion nota el corte")
+			assert_ok(await esperar(func(): return g.sala.humans.size() > 1 and not (false in g.ack.values()), 30), "El invitado volvio")
+	elif not pegado:
+		await delay(1.5)
+		g.multiplayer.multiplayer_peer.get_peer(1).peer_disconnect_now()
+		assert_ok(await esperar(func(): return g.phase < 0 or g.mode != "client", 10), "Corte")
+		assert_ok(await esperar(func(): return g.phase == 5 and not g.busy and not g.pending and g.peers.size() >= 4, 40), "De vuelta")
+	await delay(1.5)
+	assert_ok(g.maps25.codigo() == mapa + 10, "Mapa grande en esta copia: codigo %d" % g.maps25.codigo())
+	for o in g.peers.values():
+		var q = o.body.position; var d = piso(q)
+		assert_ok(d < 1.3 and d > -0.35, "slot %d en el suelo  %s  piso %.2f" % [o.slot, q.snappedf(0.1), d])
+	await delay(3.0 if anfitrion else 0.5)
+	cerrar("vuelve%d" % mapa)
+func nacer(anfitrion, mapa):
+	# En red: dos personas, cada modo del mapa. Nadie nace bajo el suelo ni en otro mapa, visto desde los dos equipos
+	if anfitrion:
+		g.sala.map = mapa; g.sala.kind = 2; g.sala.cap = 6; g.sala.bots = 2
+		g.sala.host("", false)
+		assert_ok(await esperar(func(): return g.roster.keys().any(func(k): return k > 1), 25), "Entra el invitado")
+	else:
+		await delay(2.0)
+		g.sala.join("127.0.0.1", "")
+	var previa = -1
+	for tipo in [2, 4, 0, 3]:
+		if anfitrion:
+			await delay(0.7)
+			g.sala.kind = tipo; g.sala.refresh()
+			await delay(0.5)
+			g.sala.start()
+		var lista = await esperar(func(): return g.serial != previa and g.phase == 5 and not g.busy and not g.pending and g.peers.size() >= 4 and g.sala.kind == tipo, 40)
+		assert_ok(lista, "modo %d: cargado" % tipo)
+		if not lista: break
+		previa = g.serial
+		for vez in 3:
+			await delay(0.15 if vez == 0 else 1.1)
+			if anfitrion and vez == 1: g.timer = minf(g.timer, 0.04)
+			for id in g.peers:
+				var o = g.peers[id]
+				var q = o.body.position
+				var d = piso(q)
+				var malo = d > 1.3 or d < -0.35 or q.y < g.maps25.suelo(q) - 0.4
+				if id == g.local_id or malo or (id > 1 and vez == 0): print("  nace m%d%s modo %d t%d %s slot %d pos %s piso %.2f suelo %.2f encima %.1f cam %.2f" % [mapa, "G" if g.maps25.grande else "", tipo, vez, "YO" if id == g.local_id else str(signi(id)), o.slot, q.snappedf(0.01), d, g.maps25.suelo(q), techo_abajo(q), g.cam.position.y - q.y])
+				if malo: assert_ok(false, "modo %d: slot %d mal parado" % [tipo, o.slot])
+		if anfitrion:
+			await delay(0.8)
+			g.sala.lobby("")
+		else: await esperar(func(): return g.phase < 0, 12)
+	cerrar("nace%d " % mapa + ("anfitrion" if anfitrion else "invitado"))
 
 class Fin extends Node:
 	# Ultimo nodo del cuadro: cierra la medida que abre la senal
