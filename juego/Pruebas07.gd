@@ -53,6 +53,9 @@ func start(game, arg):
 	if arg.begins_with("qa07-pega") and (arg.ends_with("-host") or arg.ends_with("-cliente")):  # qa07-pega<mapa>-host  el invitado se queda pegado cargando
 		await vuelve(arg.ends_with("-host"), int(arg[9]), true)
 		return
+	if arg == "qa07-culpable":  # qa07-culpable <m> x y z giro cabeceo : que nodo pinta los puntos negros de esa vista
+		await culpable()
+		return
 	if arg.begins_with("qa07-pisos"):  # qa07-pisos<m|m+10 grande>
 		await pisos(int(arg.trim_prefix("qa07-pisos")))
 		return
@@ -1268,6 +1271,41 @@ func vuelve(anfitrion, mapa, pegado):
 		assert_ok(d < 1.3 and d > -0.35, "slot %d en el suelo  %s  piso %.2f" % [o.slot, q.snappedf(0.1), d])
 	await delay(3.0 if anfitrion else 0.5)
 	cerrar("vuelve%d" % mapa)
+func culpable():
+	var e = OS.get_cmdline_user_args(); var n = int(e[1])
+	g.quality.limit = 0
+	await sala(0 if n >= 10 else 2, n % 10, 1)
+	g.quality.adaptive = false; g.quality.active = 1; g.quality.apply()
+	await delay(0.4); g.set_physics_process(false); g.set_process(false)
+	for x in get_tree().root.find_children("*", "CanvasLayer", true, false): x.visible = false
+	for x in g.get_children(): if x is CanvasItem: x.visible = false
+	if g.gun: g.gun.visible = false
+	g.cam.global_position = Vector3(float(e[2]), float(e[3]), float(e[4])); g.cam.rotation = Vector3(float(e[6]), float(e[5]), 0)
+	get_viewport().use_occlusion_culling = false
+	for i in 3: await RenderingServer.frame_post_draw
+	await foto("culpable")
+	var im = get_viewport().get_texture().get_image(); var pts = []
+	for y in range(5, im.get_height(), 14):
+		for x in range(5, im.get_width(), 14):
+			if im.get_pixel(x, y).get_luminance() < 0.012: pts.append(Vector2i(x, y))
+	print("RESULTADO07 puntos negros ", pts.size())
+	var nodos = get_tree().root.find_children("*", "GeometryInstance3D", true, false).filter(func(o): return o.is_visible_in_tree())
+	var lotes = [nodos]; var fin = Time.get_ticks_msec() + 45000; var hallados = 0
+	while not lotes.is_empty() and Time.get_ticks_msec() < fin and hallados < 5:
+		var l = lotes.pop_back()
+		for o in l: o.visible = false
+		await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw
+		var i2 = get_viewport().get_texture().get_image(); var c = 0
+		for q in pts: if i2.get_pixelv(q).get_luminance() > 0.012: c += 1
+		for o in l: o.visible = true
+		if c < 4: continue
+		if l.size() == 1:
+			hallados += 1
+			var o = l[0]; var m = o.material_override if o.material_override else (o.mesh.surface_get_material(0) if o is MeshInstance3D and o.mesh else null)
+			print("  nace culpable ", o.get_path(), " puntos ", c, " caja ", o.get_aabb(), " en ", o.global_position, " material ", m, " ", m.shader.resource_path if m is ShaderMaterial else "")
+			if m is BaseMaterial3D: print("  nace    color ", m.albedo_color, " sombra ", m.shading_mode, " cull ", m.cull_mode)
+		else: lotes.append(l.slice(0, l.size() / 2)); lotes.append(l.slice(l.size() / 2))
+	get_tree().quit(0)
 func nacer(anfitrion, mapa):
 	# En red: dos personas, cada modo del mapa. Nadie nace bajo el suelo ni en otro mapa, visto desde los dos equipos
 	if anfitrion:
