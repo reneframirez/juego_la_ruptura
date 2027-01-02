@@ -6,6 +6,7 @@ uniform sampler2D manchas : filter_linear_mipmap, repeat_enable;
 uniform vec3 fondo = vec3(.022, .050, .055);
 uniform vec3 sol = vec3(.521, .455, -.722);
 uniform vec3 color_sol = vec3(2.1, 1.449, .945);
+global uniform float noche13;
 varying vec3 wp;
 void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
 void fragment(){
@@ -17,5 +18,5 @@ void fragment(){
 	vec3 e = textureLod(cielo, vec2(.5 + atan(R.x, -R.z) * .15915494, clamp(.9 - R.y * .869565, .02, .88)), 1.5).rgb;
 	vec3 c = mix(fondo * (.7 + .6 * b.g), e * e * .95, clamp(F * 1.25, 0., .92));
 	c += color_sol * pow(max(dot(normalize(V + sol), n), 0.), 220.) * 1.6;
-	ALBEDO = c;
+	ALBEDO = c * mix(vec3(1.), vec3(.10, .15, .25), noche13);
 }

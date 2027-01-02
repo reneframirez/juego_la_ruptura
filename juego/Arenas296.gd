@@ -41,7 +41,7 @@ static func crear(a, b, i):
 		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if piece.name.begins_with("Rastrillo"): b.gates.append(piece)
 		if kind == 5: b.trim.append(piece)
-		if kind in [1, 2] and a.maps25 and (a.maps25.g.sala.active or a.maps25.g.phase == 8):
+		if kind in [1, 2] and a.maps25 and (a.maps25.g.sala.active or a.maps25.g.phase in [8, 9]):
 
 			if piece.get_aabb().size.length_squared() < 4100.0:
 				b.scenery.append(piece)

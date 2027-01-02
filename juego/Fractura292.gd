@@ -20,7 +20,7 @@ func build(game):
 		g.arena.sign3("MADERA     /     01", Vector3(-8, 34.32, 7), 0, 0.006, "ffce65")
 		g.arena.sign3("ACERO     /     02", Vector3(8, 34.32, 7), 0, 0.006, "7ee6f7")
 		return
-	if g.phase not in [1, 2, 5, 7, 8]: return
+	if g.phase not in [1, 2, 5, 7, 8, 9]: return
 	if not g.arena.red: return
 	match g.phase:
 		1:
@@ -31,7 +31,7 @@ func build(game):
 			for xy in [[-19, 197], [14, 206], [-21, 105], [15, 93], [10, -17], [-88, -96], [91, -90], [110, 16]]:
 				find_site(Vector3(xy[0], 0, xy[1]), walls.size() % 2, true)
 		_:
-			if not (g.duel.enabled or g.phase == 8): return
+			if not (g.duel.enabled or g.phase in [8, 9]): return
 			for side in [-1, 1]:
 				var m = g.maps25.map
 				for lane in 2:

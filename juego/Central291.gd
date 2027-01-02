@@ -1,10 +1,11 @@
 extends Control
 
-const ACC = ["ffc479", "9cddb4", "7adbe5"]
-const NAME = ["Campaña", "Supervivencia", "Competitivo"]
-const SERIES = ["El último vagón", "Tierra de Nadie", "Instinto de Guerra"]
-const ART = ["res://frentes/foto0.jpg", "res://valle/portada.jpg", "res://frentes/foto4.jpg"]
-const TILE = ["res://relato/25_Combate2.png", "res://valle/portada.jpg", "res://frentes/foto4.jpg"]
+const ORDEN = [3, 0, 1, 2]
+const ACC = ["ffc479", "9cddb4", "7adbe5", "ff8f6b"]
+const NAME = ["Campaña", "Supervivencia", "Competitivo", "Historia"]
+const SERIES = ["El último vagón", "Tierra de Nadie", "Instinto de Guerra", "El Último Tren"]
+const ART = ["res://frentes/foto0.jpg", "res://valle/portada.jpg", "res://frentes/foto4.jpg", "res://tren13/portada.res"]
+const TILE = ["res://relato/25_Combate2.png", "res://valle/portada.jpg", "res://frentes/foto4.jpg", "res://tren13/portada.res"]
 const ARMOR = ["Glaciar", "Óxido", "Amatista", "Ciprés", "Tripulante", "Centinela"]
 const TONE = ["5dd8ef", "f78d48", "d38df0", "9bdf92", "ffae4a", "eaf6ff"]
 const BODY = ["1b424f", "622c20", "463259", "243f37", "2b2e30", "0c0d0f"]
@@ -143,18 +144,18 @@ func setup(game):
 	relocate(level, base, 56, 447, 215, 37)
 	relocate(classic, base, 289, 448, 195, 36)
 	classic.add_theme_color_override("font_color", Color("d6e2e1"))
-	for j in 3:
-		var x = 56 + 396 * j
-		var b = button(base, "", x, 522, 376, 112, choose.bind(j))
-		picture(b, TILE[j], 1, 1, 132, 110)
-		var t = panel(b, 0, 0, 376, 4, ACC[j])
-		var small = text(b, "0%d     /     " % (j + 1) + NAME[j].to_upper(), 149, 22, 224, 26, 13, ACC[j], true)
-		var big = condensed(b, SERIES[j], 148, 46, 226, 39, 26, "fff8ee")
+	for j in 4:
+		var x = 56 + 296 * ORDEN.find(j)
+		var b = button(base, "", x, 522, 280, 112, choose.bind(j))
+		picture(b, TILE[j], 1, 1, 84, 110)
+		var t = panel(b, 0, 0, 280, 4, ACC[j])
+		var small = text(b, NAME[j].to_upper(), 97, 22, 180, 26, 13, ACC[j], true)
+		var big = condensed(b, SERIES[j], 96, 46, 182, 39, 22, "fff8ee")
 		marks.append([b, t, small, big])
 		b.mouse_entered.connect(hover.bind(j, true))
 		b.mouse_exited.connect(hover.bind(j, false))
 	panel(base, 56, 663, 1168, 1, "d3edee38")
-	text(base, "01 — 03     /     Cambiar de modo con las flechas", 56, 670, 520, 38, 14, "a4bcbe")
+	text(base, "01 — 04     /     Cambiar de modo con las flechas", 56, 670, 520, 38, 14, "a4bcbe")
 	button(base, "Armas y práctica", 1036, 670, 188, 36, g.train, false, 14)
 	relocate(u.status, base, 501, 670, 517, 38)
 	u.status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -164,7 +165,7 @@ func setup(game):
 	make_lan()
 	make_profile()
 	update_name()
-	choose(0)
+	choose(3)
 func resume_button(net, y):
 	var state = g.diary.read_slot(net)
 	if state.is_empty(): return null
@@ -180,15 +181,15 @@ func choose(k):
 	if not headline: return
 	mode = k
 	var ink = Color(ACC[mode])
-	chapter.text = ["C A M P A Ñ A     /     1 A 4 JUGADORES", "S U P E R V I V E N C I A     /     1 A 4 JUGADORES", "C O M P E T I T I V O     /     1 A 10 JUGADORES"][k]
+	chapter.text = ["C A M P A Ñ A     /     1 A 4 JUGADORES", "S U P E R V I V E N C I A     /     1 A 4 JUGADORES", "C O M P E T I T I V O     /     1 A 10 JUGADORES", "H I S T O R I A   Y   S U P E R V I V E N C I A     /     1 A 4 JUGADORES"][k]
 	headline.text = SERIES[k].to_upper()
 	chapter.add_theme_color_override("font_color", ink)
 	tag.color = ink
-	detail.text = ["Once años después del último convoy, alguien sigue\ntocando la campana. Encuentra la cápsula 312.", "Construye en Valle Cero y responde a las llamadas de\nArca y Ruptura. Evacúa o quédate a vivir en el valle.", "Cuatro modos y siete mapas. Elige tu equipo, invita\na tus amigos o completa la sala con bots."][k]
-	action.text = ["Jugar campaña     ›", "Explorar el valle     ›", "Configurar partida     ›"][k]
+	detail.text = ["Once años después del último convoy, alguien sigue\ntocando la campana. Encuentra la cápsula 312.", "Construye en Valle Cero y responde a las llamadas de\nArca y Ruptura. Evacúa o quédate a vivir en el valle.", "Cuatro modos y siete mapas. Elige tu equipo, invita\na tus amigos o completa la sala con bots.", "El Consejo los envió a salvar su mundo. Exploren, fabriquen,\naguanten la noche y vuelvan al tren.   NIVEL 1: BOSQUE ROJO"][k]
+	action.text = ["Jugar campaña     ›", "Explorar el valle     ›", "Configurar partida     ›", "Jugar solo     ›"][k]
 	action.add_theme_stylebox_override("normal", u.style(ink))
 	action.add_theme_stylebox_override("hover", u.style(ink.lightened(0.22)))
-	alt.text = ["Campaña LAN", "Ver controles", "Campo de tiro"][k]
+	alt.text = ["Campaña LAN", "Ver controles", "Campo de tiro", "Jugar en LAN"][k]
 	cover.texture = load(ART[k])
 	cover.material.set_shader_parameter("tint", 0.32 if k else 0.0)
 	if mix: mix.kill()
@@ -203,7 +204,7 @@ func choose(k):
 	classic.visible = k == 0
 	for b in [resume, resume_net]:
 		if b: b.visible = k == 0
-	for j in 3:
+	for j in 4:
 		marks[j][0].add_theme_stylebox_override("normal", u.style(Color("1c3b45" if j == mode else "0e222bf2")))
 		marks[j][3].modulate.a = 1.0 if j == mode else 0.8
 		hover(j, false)
@@ -221,6 +222,7 @@ func primary_action():
 		0: g.ecos.show_menu(false)
 		1: g.wild.view.open()
 		2: g.sala.menu.open()
+		3: g.tren.abrir(false)
 func secondary_action():
 	if g.mode != "menu": return
 	if mode == 0: g.ecos.show_menu(true)
@@ -228,6 +230,7 @@ func secondary_action():
 		options.move_to_front()
 		options.show()
 	if mode == 2: g.war.training()
+	if mode == 3: g.tren.abrir(true)
 func open_lan():
 	if g.mode != "menu": return
 	u.status.text = "Todos deben usar 0.12."
@@ -273,7 +276,7 @@ func update_name():
 func _process(dt):
 	if not is_visible_in_tree(): return
 	if lan.visible: status.text = u.status.text
-	if base.is_visible_in_tree() and not profile.visible and not (g.ecos.menu.visible or g.wild.view.menu.visible or g.war.menu.visible or lan.visible or options.visible):
+	if base.is_visible_in_tree() and not profile.visible and not (g.tren.menu.visible or g.ecos.menu.visible or g.wild.view.menu.visible or g.war.menu.visible or lan.visible or options.visible):
 		var x = get_viewport().get_mouse_position().x / 640.0 - 1.0
 		cover.material.set_shader_parameter("shift", clampf(x, -1.0, 1.0))
 	if viewing and stage:
@@ -302,14 +305,14 @@ func handle(ev):
 	if g.record23.window.visible:
 		if ev.keycode == KEY_ESCAPE: g.record23.window.hide(); return true
 		return false
-	if g.wild.view.menu.visible or g.war.menu.visible or g.maps25.box.visible or g.ecos.menu.visible: return false
+	if g.tren.menu.visible or g.wild.view.menu.visible or g.war.menu.visible or g.maps25.box.visible or g.ecos.menu.visible: return false
 	if ev.keycode == KEY_ESCAPE:
 		if profile.visible: close_profile(); return true
 		if lan.visible: close_lan(); return true
 		if options.visible: options.hide(); return true
 	if lan.visible or profile.visible or options.visible: return false
 	if ev.keycode in [KEY_LEFT, KEY_RIGHT]:
-		choose(posmod(mode + (1 if ev.keycode == KEY_RIGHT else -1), 3))
+		choose(ORDEN[posmod(ORDEN.find(mode) + (1 if ev.keycode == KEY_RIGHT else -1), 4)])
 		get_viewport().set_input_as_handled()
 		return true
 	return false
@@ -329,10 +332,10 @@ func make_profile():
 	relocate(r.stats, profile, 57, 217, 590, 90)
 	relocate(r.access, profile, 56, 322, 577, 44)
 	text(profile, "UNIFORME DE CAMPAÑA Y SUPERVIVENCIA", 56, 395, 565, 35, 15, "93cecf", true)
-	for j in 4:
-		var x = 56 + j * 147
-		var b = button(profile, ARMOR[j], x, 444, 135, 54, select_suit.bind(j))
-		panel(b, 0, 0, 135, 4, TONE[j])
+	for j in 6:
+		var x = 56 + j * 98
+		var b = button(profile, ARMOR[j], x, 444, 92, 54, select_suit.bind(j), false, 14)
+		panel(b, 0, 0, 92, 4, TONE[j])
 		variants.append(b)
 	text(profile, "Retícula", 56, 528, 112, 43, 16, "e2e9ea", true)
 	cross = OptionButton.new()
@@ -430,7 +433,7 @@ func select_suit(n):
 	mannequin.gear292(n, g.bench292.presets[11])
 	next_id.text = ARMOR[n].to_upper()
 	next_id.add_theme_color_override("font_color", Color(TONE[n]))
-	for i in 4:
+	for i in variants.size():
 		variants[i].add_theme_stylebox_override("normal", u.style(Color(TONE[n]).darkened(0.58) if n == i else Color("142632")))
 	stage.render_target_update_mode = SubViewport.UPDATE_ONCE
 static func uniform(model, n):

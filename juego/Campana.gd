@@ -56,7 +56,7 @@ const CAP = [12, 24, 6, 32, 5, 60, 14, 2, 8, 30, 4]
 const TYPE = preload("res://Arsenal24.gd").DESCR
 const TEAM = ["Arca", "Ruptura"]
 const UNITS = [["Custodio", "Tirador", "Médico"], ["Guerrero", "Arquero", "Hechicero"]]
-const CHAPTER = ["Expedición", "Supervivencia", "Los Vacíos", "La ruptura", "Los dos caminos", "La guerra", "Desenlace", "Valle Cero", "El último vagón"]
+const CHAPTER = ["Expedición", "Supervivencia", "Los Vacíos", "La ruptura", "Los dos caminos", "La guerra", "Desenlace", "Valle Cero", "El último vagón", "Bosque Rojo   ·   El Último Tren"]
 const LOC = [Vector3(-14, 0, 42), Vector3(24, 0, 1), Vector3(-25, 0, -46), Vector3(0, 0, -80), Vector3(26, 0, 55), Vector3(-30, 0, 11), Vector3(30, 0, -38), Vector3(4, 0, -68), Vector3(-3.7, 0, 73), Vector3(8, 0, 53), Vector3(4, 0, 26), Vector3(-9, 0, 4), Vector3(6, 0, -19), Vector3(-9, 0, -56)]
 const MET = [Vector3(-9, 0, 78), Vector3(9, 0, 38), Vector3(0, 0, -14), Vector3(-5, 0, 9), Vector3(9, 0, 61), Vector3(-8, 0, 31)]
 const BASE = [Vector3(0, 0, 16), Vector3(-14, 0, -15), Vector3(14, 0, -15), Vector3(0, 0, -20), Vector3(-21, 0, 4), Vector3(21, 0, 4)]
@@ -208,6 +208,7 @@ func _ready():
 	war.setup(self)
 	instinct.setup(self)
 	ecos.setup(self)
+	tren.setup(self)
 	rival.setup(self)
 	liga.setup(self)
 	noche.setup(self)
@@ -308,6 +309,7 @@ func failure():
 	liga.hide(); noche.close()
 	war.cup = -1
 	ecos.disable()
+	tren.apagar()
 	suits291 = [central291.palette, 1, 2, 3]
 	bench292.slots[0] = bench292.presets.duplicate()
 	wild.active = false
@@ -423,6 +425,9 @@ func on_peer(id):
 	if ecos.active and ((phase != 0 and reserve.is_empty()) or (phase == 0 and not diary.from_room.is_empty() and roster.size() >= ecos.count())):
 		multiplayer.multiplayer_peer.disconnect_peer(id)
 		return
+	if tren.active and phase != 0 and reserve.is_empty():
+		multiplayer.multiplayer_peer.disconnect_peer(id)
+		return
 	if wild.active and ((phase == 7 and reserve.is_empty()) or (phase == 0 and not wild.saved.is_empty() and roster.size() >= wild.number)):
 		multiplayer.multiplayer_peer.disconnect_peer(id)
 		return
@@ -430,7 +435,7 @@ func on_peer(id):
 		multiplayer.multiplayer_peer.disconnect_peer(id)
 		return
 	for n in 4:
-		if (duel.enabled and phase == 5 or ecos.active and phase != 0) and not reserve.has(n): continue
+		if (duel.enabled and phase == 5 or ecos.active and phase != 0 or tren.active and phase != 0) and not reserve.has(n): continue
 		if n in roster.values(): continue
 		if wild.active and phase == 7 and not reserve.has(n): continue
 		roster[id] = n
@@ -440,7 +445,7 @@ func on_peer(id):
 			reserve.erase(n)
 		pending = true
 		ack[id] = false
-		enter.rpc_id(id, serial, phase, roster, team, victor, points, elimination, duel.enabled, classic, maps25.codigo(), duel.flag.rules, wild.active, war.config(), ecos.pack(), suits291, bench292.slots, wild.town294, wild.ridge295)
+		enter.rpc_id(id, serial, phase, roster, team, victor, points, elimination, duel.enabled, classic, maps25.codigo(), duel.flag.rules, wild.active, war.config(), relatos(), suits291, bench292.slots, wild.town294, wild.ridge295)
 		return
 func on_leave(id):
 	if sala.active:
@@ -467,6 +472,7 @@ func reset_world():
 	barriers292.clear_all()
 	tactics292.reset()
 	ecos.clean()
+	tren.limpiar()
 	war.clear_visuals()
 	instinct.reset()
 	wild.view.hide()
@@ -531,7 +537,7 @@ func advance(next):
 	pending = true
 	if next == 6: end_report()
 	if next == 4: locked = [false, false, false, false]
-	if mode == "host": enter.rpc(serial, next, roster, team, victor, points, elimination, duel.enabled, classic, maps25.codigo(), duel.flag.rules, wild.active, war.config(), ecos.pack(), suits291, bench292.slots, wild.town294, wild.ridge295)
+	if mode == "host": enter.rpc(serial, next, roster, team, victor, points, elimination, duel.enabled, classic, maps25.codigo(), duel.flag.rules, wild.active, war.config(), relatos(), suits291, bench292.slots, wild.town294, wild.ridge295)
 	build_stage(next)
 @rpc("authority", "call_remote", "reliable", 0)
 func enter(ver: int, next: int, players: Dictionary, teams: Array, win: int, marks: Array, knockout: bool, match_play: bool, old: bool, map25: int, rule25: int, survival: bool, cfg27: Array, story29: Dictionary, styles: Array, items: Array, town294: bool, ridge295: bool):
@@ -539,7 +545,7 @@ func enter(ver: int, next: int, players: Dictionary, teams: Array, win: int, mar
 	wild.ridge295 = town294 and ridge295
 	bench292.slots = items.duplicate(true)
 	suits291 = styles.duplicate()
-	ecos.receive(story29)
+	relatar(story29)
 	war.configure(cfg27)
 	wild.active = survival
 	classic = old
@@ -634,13 +640,13 @@ func build_stage(next):
 	if phase in [0, 3, 6]:
 		ui.draw_page(phase)
 	else:
-		await carga.enter(self, 6 if duel.enabled or phase == 8 else phase)
+		await carga.enter(self, 6 if duel.enabled or phase in [8, 9] else phase)
 		if revision != serial or mode == "menu": return
 		arena = preload("res://Mundo.gd").new()
 		add_child(arena)
-		arena.duel = duel.enabled or phase == 8
+		arena.duel = duel.enabled or phase in [8, 9]
 		arena.maps25 = maps25
-		arena.generate(5 if phase == 8 else phase, maxi(0, team[slot]), mode == "host", mode != "client", quality.active)
+		arena.generate(5 if phase in [8, 9] else phase, maxi(0, team[slot]), mode == "host", mode != "client", quality.active)
 		quality.apply()
 		quality.calibrate()
 		ui.fill22.size.x = 412.0
@@ -653,7 +659,7 @@ func build_stage(next):
 		efectos07 = preload("res://Efectos07.gd").new()
 		arena.add_child(efectos07)
 		cam = Camera3D.new()
-		if phase in [2, 7]:
+		if phase in [2, 7, 9]:
 			lamp = SpotLight3D.new()
 			lamp.position = Vector3(0.04, 0.11, -.37)
 			lamp.spot_range = 31.0 if phase == 7 else 23.0
@@ -701,7 +707,7 @@ func build_stage(next):
 			rival.build()
 			if mode != "client": duel.reset()
 		elif phase == 7: wild.boot()
-		elif phase == 8: pass
+		elif phase in [8, 9]: pass
 		elif mode != "client": populate()
 		amb23.build()
 		crossing.build()
@@ -710,6 +716,7 @@ func build_stage(next):
 		if ecos.active:
 			if phase == 2: file02 = ecos.d.get("files", 0)
 			ecos.build()
+		if tren.active: tren.construir()
 		barriers292.build(self)
 		if duel.enabled:
 			rival.shutters()
@@ -752,7 +759,7 @@ func paciencia(cargando):
 var paciente = false
 func release_load():
 	ui.loadbox.hide()
-	if phase in [1, 2, 4, 5, 7, 8] and not ui.pause.visible: resume()
+	if phase in [1, 2, 4, 5, 7, 8, 9] and not ui.pause.visible: resume()
 func locations(n):
 	if phase == 5: return [] if duel.enabled else CACHES
 	if phase == 1: return LOC
@@ -767,6 +774,7 @@ func labels():
 	return NODES[0 if phase == 1 else (1 if phase == 2 else 2)]
 func spawnpoint(n):
 	if phase == 8: return ecos.spawn(n)
+	if phase == 9: return tren.nace(n)
 	if phase == 7: return wild.spawn(n)
 	if duel.enabled: return duel.home(n)
 	match phase:
@@ -778,7 +786,7 @@ func spawnpoint(n):
 func make_player(id, n):
 	super.spawn(id, n)
 	var p = peers[id]
-	if phase in [1, 2, 7, 8]:
+	if phase in [1, 2, 7, 8, 9]:
 		central291.uniform(p.model, suits291[n])
 		if ecos.active and quality.active <= 1:
 			for part in p.model.bones.get_children():
@@ -806,11 +814,11 @@ func make_player(id, n):
 			applique.bone_name = "upperarm_l" if s == 1 else "upperarm_r"
 			var band = arena.cone(applique, Vector3(0, 0.123, 0), 0.087 if suits291[n] < 4 else 0.108, 0.084 if suits291[n] < 4 else 0.104, 0.067 if suits291[n] < 4 else 0.04, color.to_html(false), 8 if suits291[n] < 4 else 14)
 			band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if phase in [1, 2, 5, 7, 8]:
+	if phase in [1, 2, 5, 7, 8, 9]:
 		p.model.gear292(suits291[n] if phase != 5 else (n if duel.enabled and war.rule == 7 else team[n]), bench292.slots[n][11])
 	p.body.position = spawnpoint(n)
 	p.dest = p.body.position
-	p.yaw = -PI / 2 if phase == 8 else ((PI / 2 if team[n] == 0 else -PI / 2) if phase == 5 else 0.0)
+	p.yaw = -PI / 2 if phase in [8, 9] else ((PI / 2 if team[n] == 0 else -PI / 2) if phase == 5 else 0.0)
 	if duel.enabled: p.yaw = -p.yaw
 	init_motion(p)
 	p.body.collision_mask = 1
@@ -831,6 +839,7 @@ func make_player(id, n):
 	p.loot = set_up[6] if phase == 1 and set_up.size() > 6 else 0
 	p.hp = VIDA
 	if phase == 8: ecos.equip(p)
+	if phase == 9: tren.equipar(p)
 	p.low = false
 	p.rest = 0.0
 	p.heat = 0.0
@@ -892,6 +901,7 @@ func _input(ev):
 	if bench292.handle(ev): return
 	if central291.handle(ev): return
 	if ecos.handle(ev): return
+	if tren.tecla(ev): return
 	if mode == "menu" and war.menu and war.menu.visible and not maps25.box.visible and ev is InputEventKey:
 		if ev.pressed and ev.keycode == KEY_ESCAPE:
 			war.menu.hide()
@@ -1002,7 +1012,7 @@ func _input(ev):
 			KEY_Y: order(74)
 			KEY_U:
 				if duel.enabled and (rival.on or sala.active): order(865)
-				elif phase in [2, 7]:
+				elif phase in [2, 7, 9]:
 					lamps_on = not lamps_on
 					play("light", -12)
 			KEY_Z, KEY_X, KEY_C:
@@ -1094,6 +1104,7 @@ func interact(id, k):
 	if not roster.has(id): return
 	var n = roster[id]
 	if ecos.active and ecos.order(id, k): return
+	if tren.active and tren.orden(id, k): return
 	if phase == 0 and wild.active:
 		if id == 1 and k == 25: wild.begin()
 		return
@@ -1264,7 +1275,7 @@ func interact(id, k):
 			return
 		var best = p
 		for o in peers.values():
-			if phase == 8 and o != p and (o.dead > 0 or not clear(p.body.position + Vector3.UP, o.body.position + Vector3.UP)): continue
+			if phase in [8, 9] and o != p and (o.dead > 0 or not clear(p.body.position + Vector3.UP, o.body.position + Vector3.UP)): continue
 			if (phase != 5 or (lives[o.slot] > 0 and not respawning[o.slot])) and team[o.slot] == team[n] and o != p and p.body.position.distance_to(o.body.position) < 3.8 and o.hp < VIDA:
 				best = o
 				if o.dead > 0: break
@@ -1453,6 +1464,7 @@ func mob(idx, pos, kind, f, trial = 0):
 			for part in b.get_meta("rig").bones.get_children():
 				if part is MeshInstance3D: part.lod_bias = 0.48 if quality.active == 0 else 0.76
 		ecos.enemy.make(idx, mobs[idx])
+	if phase == 9: tren.vestir(idx, mobs[idx])
 	if phase == 7:
 		var infected = mobs[idx]
 		infected.hp = [102, 80, 265, 130, 91, 116, 65, 217, 370, 179][trial]
@@ -1504,7 +1516,7 @@ func populate():
 func remove_mob(k):
 	var old = mobs[k].body
 	old.collision_layer = 0
-	if phase in [1, 2, 7, 8] and old.has_meta("rig") and mobs[k].hp <= 0:
+	if phase in [1, 2, 7, 8, 9] and old.has_meta("rig") and mobs[k].hp <= 0:
 		old.get_meta("rig").fallen()
 		if quality.active > 0 and cam.position.distance_squared_to(old.position) < 676.0:
 			old.get_meta("rig").fall27((old.position - cam.position).normalized() * 2.5)
@@ -1554,6 +1566,7 @@ func hurt_mob(key, dmg):
 	if phase == 1 and m.get("ward", 0.0) > stage_time: dmg = maxi(1, roundi(dmg * 0.7))
 	m.hp = maxi(0, m.hp - dmg)
 	if phase == 8 and m.hp == 0 and ecos.active: ecos.enemy.feast(key, m)
+	if phase == 9: tren.herido(key, m)
 	if phase == 1 and m.hp == 0: instinct.loss(key, m)
 	if phase == 1 and m.hp == 0 and key != BOSS and m.job == 5: mando.command_lost(self, key, m)
 	if m.body.has_meta("rig") and m.stun <= 0:
@@ -1709,6 +1722,10 @@ func fire_weapon(id, p, melee):
 		if melee and pack_blade[p.slot]: dmg = roundi(dmg * 1.43)
 		if melee and p.heavy: dmg = roundi(dmg * 2.15)
 		var b = hit.collider
+		if b.has_meta("pieza13"):
+			tren.disparo(p, b.get_meta("pieza13"))
+			result = 1
+			continue
 		if phase == 7 and b.has_meta("player") and wild.t.rules[13]:
 			var ally = peers.get(b.get_meta("player"))
 			if ally and ally != p: hurt(ally, roundi(dmg * 0.55 * transmission))
@@ -1785,6 +1802,7 @@ func fire_weapon(id, p, melee):
 					if melee and p.heavy:
 						foe.stun = 0.81
 						foe.wind = 0.0
+				if phase == 9: dmg = tren.golpe(foe, from, dmg, melee)
 				if phase in [2, 8] and ecos.active: dmg = ecos.enemy.damage(foe, from, dmg, headshot)
 				if phase == 1 and k != BOSS:
 					foe.search = from
@@ -2220,7 +2238,7 @@ func simulate(id, p, dt):
 			p.hp = VIDA
 			p.stagger23 = 0.0
 			p.stock[0] = maxi(p.stock[0], 12)
-			if phase in [1, 2, 5, 8]:
+			if phase in [1, 2, 5, 8, 9]:
 				p.mags = CAP.duplicate()
 				p.stock[1] = maxi(p.stock[1], 24)
 			p.protect = 3
@@ -2284,6 +2302,10 @@ func update_phase(dt):
 		for id in peers: simulate(id, peers[id], dt)
 		ecos.tick(dt)
 		return
+	if phase == 9:
+		for id in peers: simulate(id, peers[id], dt)
+		tren.paso(dt)
+		return
 	if phase == 7:
 		wild.tick(dt)
 		return
@@ -2345,7 +2367,7 @@ func _physics_process(dt):
 	tick += 1
 	if pending != paciente: paciencia(pending)
 	if mode != "client":
-		pending = (false in ack.values()) or (mode == "host" and roster.size() < (wild.number if phase == 7 else (war.expected if duel.enabled else (ecos.count() if ecos.active else 4))) and phase not in [0, 6])
+		pending = (false in ack.values()) or (mode == "host" and roster.size() < (wild.number if phase == 7 else (war.expected if duel.enabled else cupo())) and phase not in [0, 6])
 		if not pending and ui.loadbox.visible: release_load()
 	if phase == 7 and wild.rescued: pending = false
 	if not pending and not (mode == "solo" and ui.pause.visible):
@@ -2362,7 +2384,7 @@ func _physics_process(dt):
 				dir = Vector2(int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)), int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W)))
 			var low = Input.is_key_pressed(KEY_CTRL) and not ui.pause.visible
 			var tilt = 0
-			if phase in [1, 2, 5, 7] and not ui.pause.visible and not Input.is_key_pressed(KEY_B): tilt = int(Input.is_physical_key_pressed(KEY_X)) - int(Input.is_physical_key_pressed(KEY_Z))
+			if phase in [1, 2, 5, 7, 9] and not ui.pause.visible and not Input.is_key_pressed(KEY_B): tilt = int(Input.is_physical_key_pressed(KEY_X)) - int(Input.is_physical_key_pressed(KEY_Z))
 			var run = running_key()
 			if sala.active and (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or trigger or fire or ui.pause.visible): run = false
 			if duel.enabled:
@@ -2440,7 +2462,7 @@ func motion(ver: int, dir: Vector2, az: float, el: float, run: bool, low: bool, 
 	if mode == "host" and ver == serial and peers.has(id) and dir.is_finite() and is_finite(az) and is_finite(el):
 		take_input(id, dir.limit_length(1.0), az, el, run, false, false, false)
 		peers[id].wants_low = low
-		peers[id].tilt = clampi(tilt, -1, 1) if phase in [1, 2, 5, 7] else 0
+		peers[id].tilt = clampi(tilt, -1, 1) if phase in [1, 2, 5, 7, 9] else 0
 func broadcast():
 	var ps = { }
 	for id in peers:
@@ -2451,7 +2473,7 @@ func broadcast():
 		var m = mobs[k]
 		ms[k] = [m.body.position, m.body.rotation.y, m.team, m.kind, m.hp, m.dead, m.trial, m.max, m.warn, m.mark, m.radius, m.swing, m.job, m.wind, m.block, m.dash, m.rage, m.tone, m.get("throwing", false), m.get("dormant", false), m.get("ward", 0.0), m.body.get_meta("rig").impact10 if m.body.has_meta("rig") else 0, m.get("zone292", 0), m.get("yield292", false), m.get("role292", 0)]
 		if phase == 1 and k == BOSS: ms[k].append_array([m.get("move297", m.trial - 1), m.get("open297", 0.0)])
-	var packet = var_to_bytes([roster, pending, team, locked, flags, wave, timer, stage_time, wallets, troops, points, ps, ms, roles, shard, refuel, ownership, occupation, commands, captain, rally, wipe, field_seed, veteran, convoy, preparing, [reserves, circuit, seal, lives, respawning, open_center, grenades, pack_blade, elimination, rival_lives, contract10, ringing10, duel.pack(), warning20, arsenal.pack(), last24.pack(), crossing.pack(), expedition.pack(), wild.pack(), ecos.pack(), barriers292.hp, pulsa.pack(), file02]])
+	var packet = var_to_bytes([roster, pending, team, locked, flags, wave, timer, stage_time, wallets, troops, points, ps, ms, roles, shard, refuel, ownership, occupation, commands, captain, rally, wipe, field_seed, veteran, convoy, preparing, [reserves, circuit, seal, lives, respawning, open_center, grenades, pack_blade, elimination, rival_lives, contract10, ringing10, duel.pack(), warning20, arsenal.pack(), last24.pack(), crossing.pack(), expedition.pack(), wild.pack(), relatos(), barriers292.hp, pulsa.pack(), file02]])
 	var payload = packet.compress(FileAccess.COMPRESSION_ZSTD)
 	if payload.size() <= LIMIT23:
 		snapshot.rpc(serial, tick, packet.size(), payload)
@@ -2541,7 +2563,7 @@ func snapshot(ver: int, seq: int, length: int, packed: PackedByteArray):
 	crossing.read(stage_state[16])
 	expedition.read(stage_state[17])
 	if stage_state.size() > 18: wild.read(stage_state[18])
-	if stage_state.size() > 19: ecos.receive(stage_state[19])
+	if stage_state.size() > 19: relatar(stage_state[19])
 	if stage_state.size() > 20: barriers292.read(stage_state[20])
 	if stage_state.size() > 21: pulsa.read(stage_state[21])
 	if stage_state.size() > 22: file02 = stage_state[22]
@@ -2648,6 +2670,7 @@ func page_update():
 		ui.confirm.text = "Empezar expedición" if mode == "host" else "El anfitrión inicia la partida"
 		if wild.active: wild.lobby()
 		if ecos.active: ecos.lobby()
+		if tren.active: tren.sala()
 		if duel.enabled:
 			ui.quote.text = war.TITLES[war.rule].to_upper() + "     /     %d PV     ·     Daño %d %%" % [war.health, roundi(war.power * 100)]
 			ui.confirm.disabled = mode != "host" or roster.size() < 2 or pending
@@ -2696,7 +2719,7 @@ func outfit(w):
 	extra = preload("res://Arma.gd").new()
 	gun.add_child(extra)
 	muzzle = extra.mount(arena, w, bench292.slots[slot][w], true, record23.PAINT[record23.finish] if record23.finish else "")
-	if phase in [1, 2, 7, 8]:
+	if phase in [1, 2, 7, 8, 9]:
 		for m in extra.get_children():
 			if m is MeshInstance3D and m.mesh in extra.gloves.values():
 				m.material_override = m.mesh.surface_get_material(0).duplicate()
@@ -2950,7 +2973,7 @@ func objectives(p):
 		arena.icons[j].get_child(-2).visible = dist > 3.6
 		arena.icons[j].get_child(-2).pixel_size = clampf(dist * 0.00092, 0.001, 0.006)
 func _process(dt):
-	mix09.update(-1 if ecos.active and phase in [1, 2, 8] else 1 if phase == 7 else phase if not (phase == 1 and weather_id == 3) and mode not in ["menu", "connecting"] else -1, (phase == 1 and wave >= 0 and wave < 3) or (phase == 7 and (wild.night() or wild.director.siege())) or (phase == 2 and seal > 0) or (phase == 5 and open_center and (not duel.enabled or war.combat_until > stage_time or duel.phase == duel.CARGA)), dt)
+	mix09.update(-1 if ecos.active and phase in [1, 2, 8] else 1 if phase in [7, 9] else phase if not (phase == 1 and weather_id == 3) and mode not in ["menu", "connecting"] else -1, (phase == 1 and wave >= 0 and wave < 3) or (phase == 7 and (wild.night() or wild.director.siege())) or (phase == 2 and seal > 0) or (phase == 5 and open_center and (not duel.enabled or war.combat_until > stage_time or duel.phase == duel.CARGA)), dt)
 	if mode in ["menu", "connecting"] or phase < 0 or busy: return
 	barriers292.mix()
 	if pending and phase not in [0, 6]:
@@ -2958,7 +2981,7 @@ func _process(dt):
 		if phase == 7:
 			ui.mapname.text = "Valle Cero    /    Esperando al grupo    ·    Esc para salir"
 			return
-		var expected27 = war.expected if duel.enabled else (ecos.count() if ecos.active else 4)
+		var expected27 = war.expected if duel.enabled else cupo()
 		ui.mapname.text = "Esperando reconexión   ·   %d de %d   ·   Esc para salir" % [roster.size(), expected27] if roster.size() < expected27 and mode != "solo" else (maps25.NAMES[maps25.current] if duel.enabled else CHAPTER[phase])
 		return
 	if phase in [0, 3, 6]:
@@ -2966,7 +2989,7 @@ func _process(dt):
 		return
 	if not peers.has(local_id): return
 	var p = peers[local_id]
-	var frustum01 = cam.get_frustum() if phase in [1, 2, 5, 7, 8] else []
+	var frustum01 = cam.get_frustum() if phase in [1, 2, 5, 7, 8, 9] else []
 	for id in peers:
 		var o = peers[id]
 		if mode == "client":
@@ -3011,7 +3034,7 @@ func _process(dt):
 		o.model.look_pitch = o.pitch
 		o.model.weapon_class = arsenal.BASE[o.weapon]
 		if visible01:
-			if phase in [1, 2, 5, 7, 8]:
+			if phase in [1, 2, 5, 7, 8, 9]:
 				var tone292 = suits291[o.slot] if phase != 5 else (o.slot if duel.enabled and war.rule == 7 else team[o.slot])
 				o.model.gear292(tone292, bench292.slots[o.slot][11])
 			o.model.arm292(o.weapon, bench292.kit(o))
@@ -3062,7 +3085,7 @@ func _process(dt):
 			rig.smooth(m.body.position, dt)
 			var in_view = dist299 < 100.0 or cam.is_position_in_frustum(m.body.position) or (dist299 < 625.0 and cam.is_position_in_frustum(m.body.position + Vector3.UP))
 			if phase in [2, 7]: rig.rotation.x = lerpf(rig.rotation.x, -.63 if m.get("dormant", false) else 0.0, minf(1.0, dt * 6.0))
-			if phase in [1, 2, 5, 7, 8] and in_view and rig.distance_far:
+			if phase in [1, 2, 5, 7, 8, 9] and in_view and rig.distance_far:
 				if tick % 9 == int(m.body.get_meta("bot")) % 9 or not m.has("behind"):
 					m.behind = not clear(cam.position, m.body.position + Vector3.UP * 0.52) and not clear(cam.position, m.body.position)
 				if m.behind: in_view = false
@@ -3071,7 +3094,7 @@ func _process(dt):
 		m.tag.visible = phase != 4 and near299 < 361.0 and m.body.visible
 		if m.tag.visible:
 			m.tag.pixel_size = clampf(sqrt(near299) * 0.001, 0.001, 0.006)
-			if phase not in [2, 8] and (m.get("tag_hp299", -1) != m.hp or phase != 7):
+			if phase not in [2, 8, 9] and (m.get("tag_hp299", -1) != m.hp or phase != 7):
 				m.tag.text = (FOE[m.job] if m.team == 2 else UNITS[m.team][m.kind]) + "  " + str(m.hp)
 				m.tag_hp299 = m.hp
 		if phase == 2:
@@ -3090,6 +3113,7 @@ func _process(dt):
 				if m.get("yield292", false): m.tag.text = "SE RINDE"
 			m.tag.modulate = Color("8ff9d6" if m.get("yield292", false) else ("ffba57" if m.wind > 0.0 else "fb8073"))
 		if m.has("type03"): ecos.enemy.label(m)
+		if phase == 9: m.tag.visible = false
 		if phase == 5 and m.team == 2: m.tag.text = "Centinela  " + str(m.hp)
 		if phase == 1 and m.team == 2:
 			m.tag.visible = m.body.position.distance_to(cam.position) < 14 and (m.wind > 0 or m.tone > 0 or m.hp < m.max) and clear(cam.position, m.body.position)
@@ -3180,7 +3204,7 @@ func _process(dt):
 	if not ui.pause.visible and p.dead <= 0 and (mode == "client" or p.body.is_on_floor()):
 		stride += dt * 14.0 * speed_fx * (0.63 if p.low else 1.0)
 	if int(prior / PI) != int(stride / PI) and p.act != 1:
-		var surface = duel.surface(p.body.position) if duel.enabled else (wild.world.foot(p.body.position) if phase == 7 else "stone")
+		var surface = duel.surface(p.body.position) if duel.enabled or phase == 9 else (wild.world.foot(p.body.position) if phase == 7 else "stone")
 		if phase == 1:
 			var pt = p.body.position
 			surface = "water" if absf(pt.z - arena.curso(pt.x)) < 1.85 else ("branch" if absf(pt.x - 2.5 * sin(pt.z * 0.085)) > 2.3 else "foot")
@@ -3346,6 +3370,7 @@ func _process(dt):
 		else: wild.t.red293.close_radio()
 		if noche.on: noche.draw(p, dt)
 	elif phase == 8: ecos.hud(p)
+	elif phase == 9: tren.panel(p)
 	elif not duel.enabled: objectives(p)
 	if phase == 5:
 		duel.notifications()
@@ -3369,6 +3394,7 @@ func _process(dt):
 	expedition.draw(p)
 	amb23.update(p, dt)
 	if phase != 1 or weather_id < 3: ambience10(p, dt)
+	if tren.active: tren.dibujar(p, dt)
 	if ecos.active: ecos.draw(p, dt)
 	elif duel.enabled: ecos.remember_match()
 	if sala.active and duel.enabled:
@@ -4178,6 +4204,14 @@ var reserves = 0
 var emitted = 0
 var next_spawn = 0.0
 var lamp
+var tren = preload("res://Tren13.gd").new()
+func relatos(): return { "t13": tren.d } if tren.active else ecos.pack()
+func relatar(v):
+	if v.has("t13"): tren.recibir(v.t13)
+	else:
+		if tren.active and mode == "client": tren.apagar()
+		ecos.receive(v)
+func cupo(): return tren.cuantos() if tren.active else (ecos.count() if ecos.active else 4)
 var lamps_on = true
 var seal = 0.0
 var circuit = -1

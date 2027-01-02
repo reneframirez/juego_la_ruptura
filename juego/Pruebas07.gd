@@ -101,6 +101,15 @@ func start(game, arg):
 	if arg.begins_with("qa07-camp"):
 		await camp(int(arg.right(1)))
 		return
+	if arg == "qa07-trensigilo" or arg == "qa07-trenguarda":
+		await call(arg.trim_prefix("qa07-"))
+		return
+	if arg.begins_with("qa07-trenvista"):  # qa07-trenvista<grupo>  estampas del nivel sin jugarlo
+		await trenvista(arg.trim_prefix("qa07-trenvista"))
+		return
+	if arg.begins_with("qa07-tren"):  # qa07-tren | -host | -cliente | qa07-trenfoto | qa07-trenmenu
+		await tren13(arg.trim_prefix("qa07-tren"))
+		return
 	if arg.begins_with("qa07-elenco"):
 		await elenco()
 		return
@@ -1691,3 +1700,272 @@ func postal(m):
 		await delay(0.5)
 		await foto("postal%d" % n); n += 1
 	cerrar("postal")
+
+# ---- El Ultimo Tren: recorre el nivel entero como lo haria una persona
+func ir(o, q, mira = null):
+	o.body.position = g.arena.free_place(q) - Vector3.UP * 1.0
+	o.body.velocity = Vector3.ZERO
+	if mira != null:
+		var v = mira - o.body.position - Vector3.UP * 1.6
+		o.yaw = atan2(-v.x, -v.z); o.pitch = atan2(v.y, Vector2(v.x, v.z).length())
+		if o == g.peers.get(g.multiplayer.get_unique_id() if g.mode == "client" else 1): g.yaw = o.yaw; g.pitch = o.pitch
+func tren13(modo):
+	g.quality.limit = 0
+	g.quality.adaptive = false
+	var T = g.tren
+	if modo == "menu":
+		g.quality.active = 1
+		await delay(1.0); await foto("m0")
+		g.central291.choose(2); await delay(0.5); await foto("m1")
+		g.central291.open_profile() if g.central291.has_method("open_profile") else null
+		await delay(0.8); await foto("m2")
+		g.central291.select_suit(5); await delay(0.5); await foto("m3"); g.central291.close_profile()
+		T.abrir(false); await delay(0.4); await foto("m4"); cerrar("menu"); return
+	var cli = modo == "-cliente"; var host = modo == "-host"; var fotos13 = modo.begins_with("foto")
+	seed(1313)
+	if fotos13: g.quality.active = int(OS.get_environment("CAL")) if OS.has_environment("CAL") else 1; g.quality.apply()
+	if cli:
+		await delay(2.5); g.ui.address.text = "127.0.0.1"; g.join()
+	else:
+		T.abrir(host); T.empezar(false)
+		if host:
+			assert_ok(await esperar(func(): return g.roster.size() >= 2, 25), "Entra el invitado")
+			await delay(0.6); g.order(25)
+	assert_ok(await esperar(func(): return g.phase == 9 and not g.busy and not g.pending and g.peers.size() >= (1 if not (host or cli) else 2) and not g.ui.loadbox.visible, 40), "Cargado")
+	if g.peers.is_empty(): cerrar("tren" + modo); return
+	var yo = g.multiplayer.get_unique_id() if cli else 1
+	p = g.peers[yo]
+	await delay(1.0)
+	for o in g.peers.values(): assert_ok(absf(piso(o.body.position)) < 1.3, "slot %d en el suelo %s" % [o.slot, o.body.position.snappedf(0.1)])
+	assert_ok(g.maps25.codigo() == 15, "Bosque grande")
+	if cli:
+		# El invitado ve avanzar la historia hasta el final y deja el registro de lo que ve
+		var etapas = {}; var maxmob = 0; var fallas = false
+		var fin = Time.get_ticks_msec() + 60000
+		while Time.get_ticks_msec() < fin and not T.d.get("fin", false):
+			etapas[T.d.paso] = true; maxmob = maxi(maxmob, g.mobs.size())
+			if g.stage_time - T.d.falla > 0.2 and g.stage_time - T.d.falla < 1.3:
+				for m in g.mobs.values(): if m.body.get_meta("rig").persona_id == "habitante": fallas = true
+			await get_tree().process_frame
+		assert_ok(etapas.size() == 6, "El invitado vio las etapas %s" % [etapas.keys()])
+		assert_ok(maxmob > 2, "Vio criaturas: %d" % maxmob)
+		assert_ok(fallas, "Vio fallar el visor")
+		assert_ok(T.d.fin and T.visor.visible, "Vio el final"); await delay(1.0); cerrar("tren-cliente"); return
+	for o in g.peers.values(): o.protect = 9999.0
+	var F = func(n, q, mira, espera = 0.5):
+		if fotos13:
+			ir(p, q, mira); await delay(espera); await foto(n)
+	var B = T.Bosque; var t0 = 0
+	if not modo.ends_with("2"):
+		assert_ok(T.d.paso == 0, "Etapa 0")
+		await F.call("a0", Vector3(-99, 0, 7), Vector3(-109, 2.0, -1))
+		await F.call("a1", Vector3(-106.5, 0, -5.6), Vector3(-110.5, 2.2, -4))
+		if fotos13: p.body.position = Vector3(-109.0, 1.4, -4.0); await delay(0.3); await foto("a2")
+		await F.call("a3", Vector3(-101, 0, 1), Vector3(-103.4, 1.1, 0))
+		# Caminos: cada objetivo debe ser alcanzable a pie
+		var en = Vector3(-103, 1, 2)
+		for q in [T.P_PANEL + Vector3(1.5, 0, 0), Vector3(-32, 0, -11), Vector3(-9.7, 0, -60.5), B.ESPEJO[0] + Vector3(-1.5, 0, 0), B.ESPEJO[1] + Vector3(-1.5, 0, 0), T.P_TORNO, Vector3(0, 0, -85), Vector3(0, 0, 50), B.BALIZA + Vector3(0, 0, 2.6), B.SENAL + Vector3(-1.5, 0, 0), Vector3(106, 0, 5.6)]:
+			var r = g.arena.path(en, q)
+			assert_ok(r.size() > 1 and Vector2(r[-1].x - q.x, r[-1].y - q.z).length() < 3.0, "Camino a %s (%d)" % [q, r.size()])
+		var mal = 0
+		for l in T.b.botin:
+			var r = g.arena.path(en, l[0])
+			if r.size() < 2 or Vector2(r[-1].x - l[0].x, r[-1].y - l[0].z).length() > 1.6: mal += 1; print("   provision sin llegada ", l[0])
+		assert_ok(mal == 0 and T.b.botin.size() >= 50, "Provisiones alcanzables: %d de %d" % [T.b.botin.size() - mal, T.b.botin.size()])
+		# Subir al vagon caminando
+		if not host:
+			p.body.position = Vector3(-106.6, 0.15, -5.6) if false else g.arena.free_place(Vector3(-105.9, 0, 5.6)) - Vector3.UP
+			p.body.position = Vector3(-105.9, 0.1, -5.6); p.body.velocity = Vector3.ZERO; g.yaw = PI / 2
+			push_key(KEY_W, true); await esperar(func(): return p.body.position.x < -108.6, 4); push_key(KEY_W, false)
+			assert_ok(p.body.position.x < -108.2 and p.body.position.y > 0.9, "Sube al vagon %s" % p.body.position.snappedf(0.01))
+			g.yaw = -PI / 2
+			push_key(KEY_W, true); await esperar(func(): return p.body.position.x > -106.0, 4); push_key(KEY_W, false)
+			assert_ok(p.body.position.x > -106.6, "Baja del vagon %s" % p.body.position.snappedf(0.01))
+		var tope13 = T.d.bolsa.duplicate()
+		ir(p, T.b.botin[0][0]); await delay(0.2); g.order(1); await delay(0.2)
+		assert_ok(T.d.bolsa != tope13 and T.d.tomado != 0, "Recoge %s" % [T.d.bolsa])
+		T.d.bolsa = [9, 9, 9, 9, 9]
+		var k0 = p.kit; g.order(950); g.order(951); g.order(952); g.order(953); p.hp = 100; g.order(954); await delay(0.3)
+		assert_ok(p.kit == k0 + 1 and T.d.sen[0] == 1 and T.d.fuegos.size() == 2 and p.hp >= 145 and p.hp < 152 and T.d.bolsa == [6, 6, 6, 8, 8], "Fabrica %s hp %d" % [T.d.bolsa, p.hp])
+		g.order(960); await delay(0.2); assert_ok(T.d.sen[0] == 0 and T.d.marca.y > -50, "Lanza el senuelo")
+		ir(p, T.P_PANEL + Vector3(1.4, 0, 0)); await delay(0.2); g.order(1); await delay(0.3)
+		assert_ok(T.d.paso == 1, "Visor calibrado")
+		if fotos13: await delay(0.7); await foto("b0"); await delay(1.5)
+		ir(p, Vector3(-44, 0, -10), Vector3(-29, 1.2, -12)); await delay(0.9)
+		if fotos13: await foto("b1")
+		assert_ok(await esperar(func(): return T.d.paso == 2, 40), "Contacto %d" % T.d.contacto)
+		await F.call("c0", Vector3(-3, 0, -72), Vector3(0, 3, -88))
+		await F.call("c1", Vector3(-6, 0, -59), Vector3(-9.7, 1, -63))
+		# Carro
+		t0 = Time.get_ticks_msec()
+		while not T.d.motor and Time.get_ticks_msec() - t0 < 30000:
+			ir(p, Vector3(-9.7, 0, T.carro_z() + 1.7), Vector3(-9.7, 1, -90)); T.usa[1] = g.stage_time
+			await get_tree().physics_frame
+		assert_ok(T.d.motor and g.mobs.size() >= 3, "Generador, criaturas %d" % g.mobs.size())
+		if not fotos13:
+			await delay(1.0)
+			var antes = g.mobs.size()
+			for k in g.mobs.keys(): g.hurt_mob(k, 999)
+			await delay(0.5); assert_ok(T.d.bajas >= 2, "Cuenta amenazas %d de %d" % [T.d.bajas, antes])
+		await F.call("c2", Vector3(3, 0, -76), Vector3(4, 2.2, -85), 1.0)
+		for i in 2:
+			ir(p, B.ESPEJO[i] + Vector3(-1.4, 0, 0)); await delay(0.15)
+			for n in 9:
+				if T.d.esp[i] == 0: break
+				g.order(1); await delay(0.12)
+		await delay(0.5)
+		assert_ok(T.d.haz, "El haz llega")
+		await F.call("c3", Vector3(-4, 0, -74), Vector3(4, 2.4, -86), 1.0)
+		# Dispara a la soga
+		ir(p, Vector3(3.3, 0, -77), Vector3(3.3, 4.9, -86.25)); await delay(0.5)
+		p.mags[1] = 30; p.weapon = 1
+		if not host and not fotos13:
+			var h = g.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p.body.position + Vector3.UP * 1.6, Vector3(3.3, 4.9, -86.25)))
+			assert_ok(not h.is_empty() and h.collider.has_meta("pieza13"), "La soga esta a tiro")
+			Input.action_press("fire") if InputMap.has_action("fire") else null
+		T.disparo(p, "soga")
+		assert_ok(await esperar(func(): return T.d.puerta >= 1.0, 10), "Puerta abierta")
+		await F.call("c4", Vector3(0, 0, -84), Vector3(0, 1.3, -93), 0.6)
+		await F.call("c5", Vector3(0.6, 0, -88.6), Vector3(-0.6, 1.2, -94), 0.6)
+		ir(p, Vector3(0, 0, -91.6)); await delay(0.2); g.order(1); await delay(0.3)
+		assert_ok(T.d.carga and T.d.paso == 3, "Carga tomada")
+	else: T.d.paso = 2; T.d.carga = true; T.avanzar()
+	if modo.ends_with("1"): cerrar("tren1"); return
+	await F.call("d0", Vector3(0, 0, 12), Vector3(0, 1.5, 40), 4.0)
+	ir(p, Vector3(0, 0, 20), Vector3(0, 1.2, 40)); await delay(0.5)
+	assert_ok(T.d.niebla.y > -50, "Niebla")
+	ir(p, Vector3(0, 0, 28.5), Vector3(0, 1.2, 40))
+	assert_ok(await esperar(func(): return g.stage_time - T.d.falla > 0.25 and g.stage_time - T.d.falla < 2.0, 12), "Falla del visor")
+	if fotos13: await foto("d1"); await delay(0.3); await foto("d2")
+	assert_ok(await esperar(func(): return T.d.falla > 9000, 12), "Emboscada %d" % g.mobs.size())
+	if fotos13: await delay(1.5); await foto("d3")
+	ir(p, Vector3(0, 0, 52)); await delay(0.5)
+	assert_ok(T.d.paso == 4, "Campamento, criaturas %d" % g.mobs.size())
+	await F.call("e0", Vector3(0, 0, 66), Vector3(0, 2.5, 88), 5.0)
+	await F.call("e1", Vector3(-4, 0, 80), Vector3(-14, 1, 86), 0.7)
+	T.mochila = fotos13
+	if fotos13: await delay(0.2); await foto("e2"); T.mochila = false
+	ir(p, B.BALIZA + Vector3(0, 0, 3.0), B.BALIZA)
+	t0 = Time.get_ticks_msec()
+	while T.d.paso == 4 and Time.get_ticks_msec() - t0 < 15000:
+		T.usa[1] = g.stage_time; await get_tree().physics_frame
+	assert_ok(T.d.paso == 5, "Baliza apagada, alarma %s" % T.d.alarma)
+	ir(p, B.SENAL + Vector3(-1.5, 0, 0), B.SENAL); await delay(0.3); g.order(1); await delay(0.3)
+	assert_ok(T.d.llama >= 0, "Bengala")
+	await F.call("f0", Vector3(97, 0, 2), Vector3(104, 1.4, 4), 1.0)
+	T.d.llama = 30.0; await delay(1.2)
+	await F.call("f1", Vector3(98, 0, 0), Vector3(82, 1, 20), 2.0)
+	var salen = g.mobs.size(); assert_ok(salen > 0, "Oleada %d" % salen)
+	T.d.llama = 69.5
+	ir(p, Vector3(100, 0, 4), Vector3(109, 2, 0)); await delay(3.5)
+	if fotos13: await foto("f2")
+	assert_ok(await esperar(func(): return T.d.tren >= 1.0, 15), "Llega el tren")
+	await F.call("f3", Vector3(99, 0, 8), Vector3(109, 2, 1), 0.8)
+	for o in g.peers.values(): o.body.position = Vector3(109.0, 1.4, 5.6 + o.slot * 0.8)
+	assert_ok(await esperar(func(): return T.d.fin, 25), "Nivel completo, bajas %d libres %d" % [T.d.bajas, T.d.libres])
+	await delay(0.5)
+	if fotos13: await foto("g0")
+	await delay(1.5 if host else 0.1)
+	T.apagar()
+	assert_ok(not T.active and not T.visor.visible, "Sale limpio")
+	cerrar("tren" + modo)
+
+func trenvista(gr):
+	g.quality.limit = 0; g.quality.adaptive = false
+	g.quality.active = int(OS.get_environment("CAL")) if OS.has_environment("CAL") else 1; g.quality.apply()
+	var T = g.tren; var B = T.Bosque
+	T.abrir(false); T.empezar(false)
+	await esperar(func(): return g.phase == 9 and not g.busy and not g.pending and g.peers.has(1) and not g.ui.loadbox.visible, 60)
+	p = g.peers[1]; p.protect = 9999.0; await delay(0.3)
+	var V = {"c": [["c0", 2, {}, Vector3(-3, 0, -72), Vector3(0, 3, -88)], ["c1", 2, {}, Vector3(-6, 0, -59), Vector3(-9.7, 1, -64)], ["c2", 2, {"motor": true, "carro": 1.0}, Vector3(5, 0, -79), Vector3(-3, 2.4, -85)],
+			["c3", 2, {"motor": true, "carro": 1.0, "esp": [0, 0], "haz": true}, Vector3(-5, 0, -77), Vector3(3, 2.6, -86)], ["c4", 2, {"motor": true, "carro": 1.0, "esp": [0, 0], "haz": true, "peso": true, "puerta": 1.0}, Vector3(-4.5, 0, -81.5), Vector3(0.5, 1.9, -88)], ["c5", 2, {"motor": true, "carro": 1.0, "peso": true, "puerta": 1.0}, Vector3(0.6, 0, -89), Vector3(-0.6, 1.0, -94)]],
+		"e": [["e0", 4, {}, Vector3(0, 0, 64), Vector3(0, 2.5, 88)], ["e1", 4, {}, Vector3(-4, 0, 79), Vector3(-15, 1, 86)], ["e2", 4, {}, Vector3(3, 0, 85), Vector3(0, 2.5, 89)], ["e3", 4, {"bolsa": [3, 2, 1, 2, 1]}, Vector3(-6, 0, 78), Vector3(0, 2, 92)]],
+		"f": [["f0", 5, {}, Vector3(97, 0, 2), Vector3(104, 1.4, 4)], ["f1", 5, {"llama": 40.0}, Vector3(99, 0, 0), Vector3(82, 1, 12)], ["f2", 5, {"llama": 71.0, "tren": 0.35}, Vector3(99, 0, 8), Vector3(109, 2, -4)], ["f3", 5, {"llama": 80.0, "tren": 1.0}, Vector3(99, 0, 8), Vector3(109, 2, 1)], ["g0", 5, {"fin": true, "bajas": 11, "libres": 3, "contacto": 1, "t": 1260.0}, Vector3(99, 0, 8), Vector3(109, 2, 1)]],
+		"a": [["a0", 0, {}, Vector3(-99, 0, 7), Vector3(-109, 2.0, -1)], ["a1", 0, {}, Vector3(-105.0, 0, -4.6), Vector3(-110.5, 2.0, -5.5)], ["a3", 1, {}, Vector3(-96, 0, -4), Vector3(-109, 2.2, 3)], ["b1", 1, {}, Vector3(-42, 0, -12), Vector3(-29, 1.2, -12)]],
+		"d": [["d0", 3, {}, Vector3(0, 0, 14), Vector3(0, 1.5, 40)], ["d1", 3, {"niebla": Vector3(0, 0, 36)}, Vector3(0, 0, 29.5), Vector3(0, 1.2, 40)]]}[gr]
+	T.visor.inicio = -9.0
+	for v in V:
+		if T.d.paso != v[1]:
+			T.d.paso = v[1]; T.noche = T.oscuridad()
+			for k in g.mobs.keys(): g.remove_mob(k)
+			T.poblar()
+		T.d.merge(v[2], true); T.d.hasta = 0.0
+		if v[0] == "e3": T.mochila = true
+		ir(p, v[3], v[4])
+		if v[0] == "b1": await delay(0.9)
+		elif v[0] == "d1":
+			T.niebla = 1.0; T.criatura(Vector3(0, 0, 38), 3, 4, 30002); await delay(0.3)
+			await esperar(func(): return g.stage_time - T.d.falla > 0.25 and g.stage_time - T.d.falla < 1.4, 15); await foto("d1"); await foto("d1b"); await delay(4.0); await foto("d1c"); continue
+		else: await delay(0.45)
+		await foto(v[0])
+		if v[0] == "e2": T.pulso = g.stage_time - 1.0; await delay(0.1); await foto("e2b")
+	cerrar("vista")
+
+func trenlisto(seguir = false):
+	g.quality.limit = 0
+	g.tren.abrir(false); g.tren.empezar(seguir)
+	await esperar(func(): return g.phase == 9 and not g.busy and not g.pending and g.peers.has(1) and not g.ui.loadbox.visible, 40)
+	p = g.peers[1]; await delay(0.3)
+func trensigilo():
+	# Una persona agachada rodea el campamento por fuera: cuantas veces llega sin alarma. Despues, cuanto dura alguien quieto frente a tres
+	await trenlisto()
+	var T = g.tren; var B = T.Bosque; var bien = 0
+	var rutas = [[Vector3(-20, 0, 52), Vector3(-33, 0, 62), Vector3(-34, 0, 86), Vector3(-25, 0, 96), Vector3(-6, 0, 96.5), Vector3(0, 0, 92.2)], [Vector3(20, 0, 52), Vector3(33, 0, 62), Vector3(34, 0, 86), Vector3(25, 0, 96), Vector3(6, 0, 96.5), Vector3(0, 0, 92.2)]]
+	for n in 6:
+		seed(500 + n)
+		T.d.paso = 3; T.d.carga = true; T.d.alarma = false; T.d.corte = 0.0; p.protect = 9999.0
+		for k in g.mobs.keys(): g.remove_mob(k)
+		var R = rutas[n % 2]
+		ir(p, R[0]); T.avanzar(); var donde = null
+		var t0 = g.stage_time
+		for q in R.slice(1):
+			var r = g.arena.path(p.body.position, q)
+			for c in r:
+				var z = Vector3(c.x, p.body.position.y, c.y)
+				var vueltas = 0
+				while Vector2(p.body.position.x - z.x, p.body.position.z - z.z).length() > 0.3 and vueltas < 60:
+					vueltas += 1
+					Input.action_press("low") if InputMap.has_action("low") else push_key(KEY_CTRL, true)
+					var v = z - p.body.position; v.y = 0
+					# Como haria cualquiera: si hay alguien justo adelante, espera a que se vaya
+					var quieto = 0
+					while quieto < 240 and g.mobs.values().any(func(m): return m.role292 < 2 and m.body.position.distance_to(p.body.position + Vector3.UP + v.normalized() * 2.5) < 4.5):
+						quieto += 1; await get_tree().physics_frame
+					p.body.position += v.limit_length(2.5 / 60.0); p.body.velocity = Vector3.ZERO
+					await get_tree().physics_frame
+				if T.d.alarma and donde == null: donde = p.body.position
+		if not T.d.alarma: bien += 1
+		print("   agachado ", p.low, " ruta ", n % 2, "  ", "limpia" if not T.d.alarma else "alarma en %s" % donde.snappedf(0.1), "  ", roundi(g.stage_time - t0), " s")
+	assert_ok(bien >= 3, "Sigilo limpio %d de 6" % bien)
+	cerrar("trensigilo")
+func trenguarda():
+	g.diary.sandbox = true
+	for f in ["user://tren13_solo.sav"]: if FileAccess.file_exists(f): DirAccess.remove_absolute(f)
+	await trenlisto()
+	var T = g.tren
+	T.d.bolsa = [5, 4, 3, 2, 1]; T.d.bajas = 7; p.kit = 4
+	T.d.paso = 2; T.avanzar(); await delay(0.2)
+	var s = T.leer(false)
+	assert_ok(not s.is_empty() and s.d.paso == 3 and s.d.bajas == 7, "Guarda la etapa 3")
+	# Cuanto dura alguien quieto frente a tres, y donde reaparece
+	for k in g.mobs.keys(): g.remove_mob(k)
+	ir(p, Vector3(0, 0, 14)); p.protect = 0.0; p.hp = 200
+	for i in 3: T.criatura(Vector3(-6 + i * 6, 0, 4), 1 if i == 1 else 0, 2).pista = p.body.position
+	var t0 = g.stage_time
+	assert_ok(await esperar(func(): return p.dead > 0, 30), "Muere a los %.1f s" % (g.stage_time - t0))
+	assert_ok(await esperar(func(): return p.dead <= 0, 20), "Reaparece en %s" % p.body.position.snappedf(0.1))
+	assert_ok(p.body.position.distance_to(T.d.resp) < 6.0, "En el punto guardado")
+	# Muerte silenciosa por la espalda
+	for k in g.mobs.keys(): g.remove_mob(k)
+	ir(p, Vector3(0, 0, 14)); p.protect = 9999.0
+	var m = T.criatura(Vector3(0, 0, 12), 0, 4); m.role292 = 0; m.espera = 99.0
+	p.body.position = m.body.position + Vector3(0, -1.0, 1.5); m.body.rotation.y = 0.0; p.yaw = 0.0; p.pitch = -0.1; g.yaw = 0.0
+	await get_tree().physics_frame
+	var n = T.d.bajas; g.fire_weapon(1, p, true); await delay(0.2)
+	assert_ok(T.d.bajas == n + 1, "Filo por la espalda mata de un golpe")
+	# Salir y continuar en otra partida
+	T.apagar(); g.advance(0) if false else null
+	g.mode = "menu"; g.phase = -1
+	await trenlisto(true)
+	assert_ok(T.d.paso == 3 and T.d.bolsa == [5, 4, 3, 2, 1] and g.peers[1].kit == 4, "Continua: etapa %d bolsa %s kits %d en %s" % [T.d.paso, T.d.bolsa, g.peers[1].kit, g.peers[1].body.position.snappedf(0.1)])
+	cerrar("trenguarda")

@@ -15,6 +15,21 @@ uniform vec3 relleno = vec3(.150, .165, .205);
 uniform float charcos = 0.;
 uniform float viveza = 1.;
 uniform vec4 apagones299 = vec4(0.);
+// Noche de El Ultimo Tren: oscurece el mapa horneado y le suma linterna y fogatas
+global uniform float noche13;
+global uniform vec4 linterna13;
+global uniform vec3 mira13;
+global uniform vec4 fuego13_0;
+global uniform vec4 fuego13_1;
+global uniform vec4 fuego13_2;
+global uniform vec4 fuego13_3;
+vec3 brasa13(vec4 f, vec3 p, vec3 n){ vec3 q = f.xyz - p; float d = dot(q, q); return vec3(1., .46, .15) * f.w * max(.3 + .7 * dot(n, q / sqrt(d + .01)), 0.) * max(1. - d / 324., 0.) / (1. + d * .10); }
+vec3 luces13(vec3 p, vec3 n){
+	vec3 r = p - linterna13.xyz; float d = length(r) + .01; r /= d;
+	vec3 l = vec3(1., .94, .80) * linterna13.w * smoothstep(.885, .972, dot(r, mira13)) * max(.12 - .88 * dot(n, r), 0.) * max(1. - d / 42., 0.) / (1. + d * d * .010);
+	return l + brasa13(fuego13_0, p, n) + brasa13(fuego13_1, p, n) + brasa13(fuego13_2, p, n) + brasa13(fuego13_3, p, n);
+}
+const vec3 LUNA13 = vec3(.150, .200, .300);
 varying vec3 wp;
 varying vec3 wn;
 varying flat int capa;
@@ -24,6 +39,7 @@ void vertex(){
 	wn = NORMAL;
 	capa = int(COLOR.a * 15. + .5);
 	tinte = COLOR.rgb * COLOR.rgb;
+	if(noche13 > 0. && capa == 15 && wp.y < .6) VERTEX.y -= 2.; // en la historia no hay aros de punto A y B
 }
 void fragment(){
 	float luz_on = 1.;
@@ -93,6 +109,7 @@ void fragment(){
 		float l = max(c.r, max(c.g, c.b));
 		if(l > .5) c *= (.5 + .46 * (1. - exp((.5 - l) * 1.7))) / l;
 		if(luz_on < 1.) c = mix(c * vec3(.20, .30, .50) + vec3(.004, .010, .018), c, luz_on);
+		if(noche13 > 0.) c = c * mix(vec3(1.), LUNA13, noche13) + alb * (luces13(wp, n) + vec3(.075, .105, .165) * noche13 * (.7 + .3 * n.y));
 		ALBEDO = c;
 	}
 }

@@ -17,7 +17,7 @@ func begin05(g):
 	var ui = g.ui
 	ui.loadbox.move_to_front()
 	ui.loadbox.show()
-	var quick = g.duel.enabled or g.phase == 8
+	var quick = g.duel.enabled or g.phase in [8, 9]
 	var image = "res://Umbral10.jpg"
 	var tip = ""
 	if quick:

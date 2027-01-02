@@ -14,12 +14,12 @@ func words(txt, where, size, color):
 	draw_string(ThemeDB.fallback_font, where, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 func _draw():
 	var g = game
-	if not g or not is_instance_valid(g.arena) or not g.peers.has(g.local_id) or g.phase not in [1, 2, 5, 7, 8]: return
+	if not g or not is_instance_valid(g.arena) or not g.peers.has(g.local_id) or g.phase not in [1, 2, 5, 7, 8, 9]: return
 	var me = g.peers[g.local_id]
 	if g.phase == 7:
 		g.wild.view.chart(self, me)
 		return
-	if g.duel.enabled or g.phase == 8:
+	if g.duel.enabled or g.phase in [8, 9]:
 		bridge(g, me)
 		return
 	var forest = g.phase == 1
@@ -162,13 +162,13 @@ func bridge(g, me):
 	draw_rect(Rect2(151, 33, 978, 654), Color("09151ffb"))
 	draw_rect(Rect2(151, 33, 978, 3), GOLD)
 	words(g.maps25.NAMES[g.maps25.current].to_upper(), Vector2(192, 81), 23, WHITE)
-	if g.phase == 8:
+	if g.phase in [8, 9]:
 		words("PATRULLA", Vector2(571, 78), 15, CYAN)
 		words("RUTA", Vector2(751, 78), 15, GOLD)
 	else:
 		words(d.NAMES[0].to_upper(), Vector2(541, 78), 17, GOLD)
 		words(d.NAMES[1].to_upper(), Vector2(733, 78), 17, CYAN)
-	words(("CAP.   %02d" % g.ecos.chapter()) if g.phase == 8 else ("BANDERA" if d.flag.rules else "RONDA   %02d" % d.round_id), Vector2(973, 78), 16, WHITE)
+	words(("CAP.   %02d" % g.ecos.chapter()) if g.phase == 8 else "NIVEL   01" if g.phase == 9 else ("BANDERA" if d.flag.rules else "RONDA   %02d" % d.round_id), Vector2(973, 78), 16, WHITE)
 	var size = Vector2(m.w, m.h) * ratio
 	var area = Rect2(center - size, size * 2.0)
 	if front:
@@ -243,6 +243,9 @@ func bridge(g, me):
 		words(row[0], q + Vector2(-w * 0.5, 5), 13, WHITE)
 	if g.phase == 8:
 		g.ecos.chart(self, me)
+		return
+	if g.phase == 9:
+		g.tren.plano(self, me)
 		return
 	for row in [["ARCA", 192], ["RUPTURA", 1007]]:
 		words(row[0], Vector2(row[1], 118), 15, CYAN if row[1] < 500 else GOLD)

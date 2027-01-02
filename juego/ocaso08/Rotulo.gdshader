@@ -9,6 +9,7 @@ uniform float exposicion = 1.12;
 uniform float emite = 0.;
 uniform vec3 relleno = vec3(0.);
 uniform vec4 apagones299 = vec4(0.);
+global uniform float noche13;
 varying vec3 wp;
 void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
 void fragment(){
@@ -23,5 +24,5 @@ void fragment(){
 		vec2 dz = wp.zz - apagones299.xy; vec2 z2 = (1. - smoothstep(vec2(164.), vec2(430.), dz * dz + vec2(wp.x * wp.x))) * apagones299.zw;
 		c *= 1. - .84 * max(z2.x, z2.y);
 	}
-	ALBEDO = c;
+	ALBEDO = c * mix(vec3(1.), vec3(.34, .38, .46), noche13);
 }
