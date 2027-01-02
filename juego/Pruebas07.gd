@@ -101,6 +101,9 @@ func start(game, arg):
 	if arg.begins_with("qa07-camp"):
 		await camp(int(arg.right(1)))
 		return
+	if arg.begins_with("qa07-elenco"):
+		await elenco()
+		return
 	if arg.begins_with("qa07-gente"):
 		await gente(int(arg.right(1)))
 		return
@@ -797,6 +800,34 @@ func gente(m):
 			await get_tree().physics_frame
 		await foto("gente%d" % k)
 	cerrar("gente")
+func elenco():
+	# qa07-elenco: los cuatro personajes de El Ultimo Tren en reposo, andando y de espaldas
+	var sv = SubViewport.new(); sv.size = Vector2i(1600, 900); sv.own_world_3d = true; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	g.add_child(sv)
+	var we = WorldEnvironment.new(); we.environment = Environment.new(); we.environment.background_mode = Environment.BG_COLOR; we.environment.background_color = Color("39434a")
+	we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; we.environment.ambient_light_color = Color("9fb0bd"); we.environment.ambient_light_energy = 0.7; sv.add_child(we)
+	var sol = DirectionalLight3D.new(); sol.rotation_degrees = Vector3(-38, 35, 0); sol.light_energy = 1.1; sv.add_child(sol)
+	var cam = Camera3D.new(); sv.add_child(cam); cam.position = Vector3(0, 1.15, 4.6); cam.look_at(Vector3(0, 0.95, 0)); cam.fov = 42
+	var F = []
+	for i in 4:
+		var f = preload("res://Figura.gd").new(); sv.add_child(f)
+		if i < 2: f.dress({}, 1, 1, "ffaa55")
+		else: f.dress({}, 3, 0, "ffaa55")
+		f.disfraz(["criatura", "habitante", "soldado", "centinela"][i], "" if i < 3 else "eaf6ff")
+		f.position = Vector3(-2.1 + i * 1.4, 0, 0); f.set_process(false); F.append(f)
+		if i >= 2: f.arm292(1, 0); f.follow(0.01)
+	for k in 5:
+		for i in 4:
+			F[i].rotation.y = [PI, PI + 0.7, 0.3, PI + 1.4, PI][k]
+			F[i].weapon.visible = i >= 2 and k != 4; F[i].left.visible = false
+			F[i].pose([["Idle", "Idle", "Fusil", "Fusil"][i], "Jog_Fwd", "Walk", "Crouch_Fwd", "Idle"][k])
+			F[i].anim.advance(0.33)
+		if k == 4: cam.position = Vector3(0, 1.62, 2.1); cam.look_at(Vector3(0, 1.5, 0)); cam.fov = 50; F[1].position.x = -0.35; F[0].position.x = -1.05; F[2].position.x = 0.35; F[3].position.x = 1.05
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		sv.get_texture().get_image().save_png("user://elenco%d.png" % k)
+		print("FOTO elenco", k)
+	cerrar("elenco")
 func costo(m, n):
 	# qa07-costo<mapa><calidad>: cuanto tarda el cuadro al quitar cada parte
 	await sala(2, m, 1, 1)

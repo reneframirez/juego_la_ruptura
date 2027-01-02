@@ -1,4 +1,4 @@
-# El Último Tren: diseño (borrador, pendiente de aprobación)
+# El Último Tren: diseño (aprobado; nivel 1 en construcción para la 0.13)
 
 ## Intención
 Un solo modo de historia, de 1 a 4 jugadores, que reemplace a la campaña y la supervivencia cuando las supere. El competitivo no cambia. Tiene que sorprender, ser duro por lo que el jugador hizo (no por la sangre) y dar en cada nivel una forma distinta de jugar.

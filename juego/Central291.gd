@@ -5,9 +5,9 @@ const NAME = ["Campaña", "Supervivencia", "Competitivo"]
 const SERIES = ["El último vagón", "Tierra de Nadie", "Instinto de Guerra"]
 const ART = ["res://frentes/foto0.jpg", "res://valle/portada.jpg", "res://frentes/foto4.jpg"]
 const TILE = ["res://relato/25_Combate2.png", "res://valle/portada.jpg", "res://frentes/foto4.jpg"]
-const ARMOR = ["Glaciar", "Óxido", "Amatista", "Ciprés"]
-const TONE = ["5dd8ef", "f78d48", "d38df0", "9bdf92"]
-const BODY = ["1b424f", "622c20", "463259", "243f37"]
+const ARMOR = ["Glaciar", "Óxido", "Amatista", "Ciprés", "Tripulante", "Centinela"]
+const TONE = ["5dd8ef", "f78d48", "d38df0", "9bdf92", "ffae4a", "eaf6ff"]
+const BODY = ["1b424f", "622c20", "463259", "243f37", "2b2e30", "0c0d0f"]
 const HEAVY = preload("res://OpenSans-CondBold.ttf")
 var g
 var u
@@ -100,7 +100,7 @@ var hist297
 func setup(game):
 	g = game
 	u = g.ui
-	palette = clampi(g.quality.cfg.get_value("identidad", "traje", 0), 0, 3)
+	palette = clampi(g.quality.cfg.get_value("identidad", "traje", 0), 0, 5)
 	suit = palette
 	g.suits291[0] = palette
 	for item in u.menu.get_children():
@@ -434,6 +434,9 @@ func select_suit(n):
 		variants[i].add_theme_stylebox_override("normal", u.style(Color(TONE[n]).darkened(0.58) if n == i else Color("142632")))
 	stage.render_target_update_mode = SubViewport.UPDATE_ONCE
 static func uniform(model, n):
+	if n >= 4:
+		model.disfraz(["soldado", "centinela"][n - 4], TONE[n])
+		return
 	var body = model.bones.get_node("SuperHero_Male").material_override
 	body.set_shader_parameter("cloth", Color(BODY[n]))
 	var armor = model.bones.get_node("Arca").material_override

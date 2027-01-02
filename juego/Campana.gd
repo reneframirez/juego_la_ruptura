@@ -397,7 +397,7 @@ func identify23(raw: String, clan: String, uniform: int, options: Array):
 	var n = roster[id]
 	if sala.active and (phase >= 0 or not sala.permit_name(id)): return
 	NAMES[n] = record23.title(raw, clan, n)
-	suits291[n] = clampi(uniform, 0, 3)
+	suits291[n] = clampi(uniform, 0, 5)
 	if phase == 0 or pending or (sala.active and phase < 0): bench292.slots[n] = bench292.valid_set(options)
 	if sala.active and phase < 0: sala.note_name(id, NAMES[n])
 	roster23.rpc(NAMES, suits291, bench292.slots)
@@ -787,6 +787,7 @@ func make_player(id, n):
 		var faction = n % 4 if duel.enabled and war.rule == 7 else team[n]
 		var color = Color(["52e9ff", "ff883c", "e895fa", "a6f397"][faction])
 		p.model.bones.get_node("Arca").material_override.set_shader_parameter("accent", color)
+		if suits291[n] >= 4: p.model.disfraz(["soldado", "centinela"][suits291[n] - 4], color.to_html(false))
 		p.model.harness(faction)
 		if duel.enabled:
 			if quality.active <= 1:
@@ -803,7 +804,7 @@ func make_player(id, n):
 			var applique = BoneAttachment3D.new()
 			p.model.bones.add_child(applique)
 			applique.bone_name = "upperarm_l" if s == 1 else "upperarm_r"
-			var band = arena.cone(applique, Vector3(0, 0.123, 0), 0.087, 0.084, 0.067, color.to_html(false), 8)
+			var band = arena.cone(applique, Vector3(0, 0.123, 0), 0.087 if suits291[n] < 4 else 0.108, 0.084 if suits291[n] < 4 else 0.104, 0.067 if suits291[n] < 4 else 0.04, color.to_html(false), 8 if suits291[n] < 4 else 14)
 			band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if phase in [1, 2, 5, 7, 8]:
 		p.model.gear292(suits291[n] if phase != 5 else (n if duel.enabled and war.rule == 7 else team[n]), bench292.slots[n][11])

@@ -533,7 +533,36 @@ func helmet27(faction):
 	tube(helmet, Vector3.UP * 0.13, Vector3.UP * 0.194, 0.133, 0.081, shell)
 	tube(helmet, Vector3.UP * 0.138, Vector3.UP * 0.151, 0.134, 0.124, color27)
 	weld(helmet, "visor27" + str(faction))
+# 0.13: personajes hechos con fotos (herramientas/tren13/persona.py). Reemplazan cuerpo y ropa sin tocar huesos ni animaciones
+static var elenco = {}
+var persona
+var persona_id = ""
+func disfraz(quien, color = ""):
+	if elenco.is_empty(): elenco = load("res://tren13/gente.res").get_meta("mallas")
+	if not persona:
+		var cuerpo = bones.get_node("SuperHero_Male")
+		for c in bones.get_children():  # cuerpo, ropa, ojos y equipo
+			if c is BoneAttachment3D or c is MeshInstance3D: c.hide()
+		for part in pack292: part.queue_free()
+		pack292.clear()
+		body.scale = Vector3.ONE
+		persona = MeshInstance3D.new()
+		persona.name = "Persona"
+		bones.add_child(persona)
+		persona.skin = cuerpo.skin
+		persona.skeleton = NodePath("..")
+		persona.material_override = ShaderMaterial.new()
+		persona.material_override.shader = preload("res://Persona13.gdshader")
+		persona.lod_bias = cuerpo.lod_bias
+	persona_id = quien
+	persona.mesh = elenco[quien]
+	var m = persona.material_override
+	m.set_shader_parameter("piel", load("res://tren13/%s.res" % quien))
+	m.set_shader_parameter("pulido", 1.0 if quien == "centinela" else (0.35 if quien == "soldado" else 0.0))
+	m.set_shader_parameter("fuerza", {"criatura": 2.2, "soldado": 0.9, "centinela": 1.5, "habitante": 0.0}[quien])
+	m.set_shader_parameter("brillo", Color(color if color != "" else "ffae3c"))
 func harness(faction):
+	if persona: return
 	helmet27(faction)
 	var root = BoneAttachment3D.new()
 	bones.add_child(root)
@@ -568,6 +597,7 @@ var trauma292 = 0
 var trauma_timer292 = 0.0
 var hands_up292 = false
 func gear292(tone, job):
+	if persona: return
 	tone = clampi(tone, 0, 3); job = clampi(job, 0, 2)
 	if tone * 3 + job == gear_code292: return
 	gear_code292 = tone * 3 + job
