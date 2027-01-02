@@ -33,6 +33,6 @@ void fragment(){
 		bool metal = capa == 3 || capa == 8 || capa == 9;
 		ROUGHNESS = metal ? clamp(r.z * .8, .3, 1.) : .9; METALLIC = metal ? .35 : 0.; SPECULAR = .35;
 		// Rebote del cielo: que la sombra no quede negra
-		EMISSION = ALBEDO * (vec3(.20, .24, .29) * (.45 + .55 * wn.y * .5 + .28) * mix(1.35, .22, noche13) + (brasa(fuego13_0) + brasa(fuego13_1)) * .6);
+		EMISSION = ALBEDO * (vec3(.20, .24, .29) * (.45 + .55 * wn.y * .5 + .28) * mix(2.1, .62, noche13) + (brasa(fuego13_0) + brasa(fuego13_1)) * .6);
 	}
 }

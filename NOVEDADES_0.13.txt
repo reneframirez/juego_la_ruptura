@@ -1,0 +1,20 @@
+LA RUPTURA 0.13  -  EL ULTIMO TREN
+
+MODO NUEVO: EL ULTIMO TREN (historia + supervivencia, de 1 a 4 personas)
+Nivel 1: Bosque Rojo, en seis etapas: la llegada, el primer contacto, la mina, el puente, el campamento y la salida.
+- Visor del Consejo: marca amenazas, cuenta las eliminadas y guia el camino. Con V lanza un pulso que muestra provisiones.
+- Supervivencia: 60 puntos con madera, tela, chatarra, hierba y comida. Con B se abre la mochila y con 1 a 5 se fabrica:
+  botiquin, municion, senuelo, fogata y comida. De noche baja el calor: busquen fuego o el vagon.
+- Las fogatas que fabriquen son tambien el lugar donde reaparecen.
+- Sigilo: agachados con Ctrl cuesta mas que los vean. El filo (F) por la espalda acaba de un golpe. G lanza el senuelo.
+- Guarda solo al terminar cada etapa. En el menu aparece "Continuar".
+- Teclas: E usar o mantener, B mochila, V pulso, G senuelo, U linterna, M plano, Ctrl agacharse.
+- En LAN: uno elige El Ultimo Tren > Jugar en LAN; los demas entran por "LAN cooperativa" con la IP que aparece en la sala.
+
+TRAJES NUEVOS: Tripulante y Centinela (Mi perfil). Se ven en historia, campana y supervivencia.
+
+ARREGLOS
+- LAN: el invitado que tardaba en cargar volvia a entrar con el mapa equivocado: aparecia bajo tierra y sin texturas.
+- Valparaiso: muros y vidrios en sombra que se veian totalmente negros.
+
+La campana y la supervivencia anteriores siguen disponibles. Todos los equipos deben usar la 0.13.

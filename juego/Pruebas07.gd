@@ -101,6 +101,9 @@ func start(game, arg):
 	if arg.begins_with("qa07-camp"):
 		await camp(int(arg.right(1)))
 		return
+	if arg.begins_with("qa07-trenmide"):  # qa07-trenmide<0 competitivo|1 historia>  CAL=calidad
+		await trenmide(arg.ends_with("1"))
+		return
 	if arg == "qa07-trensigilo" or arg == "qa07-trenguarda":
 		await call(arg.trim_prefix("qa07-"))
 		return
@@ -1834,7 +1837,8 @@ func tren13(modo):
 	await F.call("d0", Vector3(0, 0, 12), Vector3(0, 1.5, 40), 4.0)
 	ir(p, Vector3(0, 0, 20), Vector3(0, 1.2, 40)); await delay(0.5)
 	assert_ok(T.d.niebla.y > -50, "Niebla")
-	ir(p, Vector3(0, 0, 28.5), Vector3(0, 1.2, 40))
+	if modo == "2": g.hurt_mob(30002, 999)  # el caso raro: lo matan de lejos
+	else: ir(p, Vector3(0, 0, 30.5), Vector3(0, 1.2, 40))
 	assert_ok(await esperar(func(): return g.stage_time - T.d.falla > 0.25 and g.stage_time - T.d.falla < 2.0, 12), "Falla del visor")
 	if fotos13: await foto("d1"); await delay(0.3); await foto("d2")
 	assert_ok(await esperar(func(): return T.d.falla > 9000, 12), "Emboscada %d" % g.mobs.size())
@@ -1874,6 +1878,7 @@ func trenvista(gr):
 	g.quality.limit = 0; g.quality.adaptive = false
 	g.quality.active = int(OS.get_environment("CAL")) if OS.has_environment("CAL") else 1; g.quality.apply()
 	var T = g.tren; var B = T.Bosque
+	if gr == "m": g.central291.palette = 5; g.suits291[0] = 5
 	T.abrir(false); T.empezar(false)
 	await esperar(func(): return g.phase == 9 and not g.busy and not g.pending and g.peers.has(1) and not g.ui.loadbox.visible, 60)
 	p = g.peers[1]; p.protect = 9999.0; await delay(0.3)
@@ -1882,8 +1887,27 @@ func trenvista(gr):
 		"e": [["e0", 4, {}, Vector3(0, 0, 64), Vector3(0, 2.5, 88)], ["e1", 4, {}, Vector3(-4, 0, 79), Vector3(-15, 1, 86)], ["e2", 4, {}, Vector3(3, 0, 85), Vector3(0, 2.5, 89)], ["e3", 4, {"bolsa": [3, 2, 1, 2, 1]}, Vector3(-6, 0, 78), Vector3(0, 2, 92)]],
 		"f": [["f0", 5, {}, Vector3(97, 0, 2), Vector3(104, 1.4, 4)], ["f1", 5, {"llama": 40.0}, Vector3(99, 0, 0), Vector3(82, 1, 12)], ["f2", 5, {"llama": 71.0, "tren": 0.35}, Vector3(99, 0, 8), Vector3(109, 2, -4)], ["f3", 5, {"llama": 80.0, "tren": 1.0}, Vector3(99, 0, 8), Vector3(109, 2, 1)], ["g0", 5, {"fin": true, "bajas": 11, "libres": 3, "contacto": 1, "t": 1260.0}, Vector3(99, 0, 8), Vector3(109, 2, 1)]],
 		"a": [["a0", 0, {}, Vector3(-99, 0, 7), Vector3(-109, 2.0, -1)], ["a1", 0, {}, Vector3(-105.0, 0, -4.6), Vector3(-110.5, 2.0, -5.5)], ["a3", 1, {}, Vector3(-96, 0, -4), Vector3(-109, 2.2, 3)], ["b1", 1, {}, Vector3(-42, 0, -12), Vector3(-29, 1.2, -12)]],
-		"d": [["d0", 3, {}, Vector3(0, 0, 14), Vector3(0, 1.5, 40)], ["d1", 3, {"niebla": Vector3(0, 0, 36)}, Vector3(0, 0, 29.5), Vector3(0, 1.2, 40)]]}[gr]
+		"d": [["d0", 3, {}, Vector3(0, 0, 14), Vector3(0, 1.5, 40)], ["d1", 3, {"niebla": Vector3(0, 0, 36)}, Vector3(0, 0, 29.5), Vector3(0, 1.2, 40)]]}.get(gr, [])
 	T.visor.inicio = -9.0
+	if gr == "m":  # plano con M y el traje Centinela en partida
+		T.d.paso = 2; push_key(KEY_M, true); await delay(0.9); await foto("m_plano"); push_key(KEY_M, false)
+		ir(p, Vector3(-101, 0, 2), Vector3(-90, 1.5, 2)); await delay(0.5)
+		g.set_process(false); g.set_physics_process(false); p.model.show(); g.cam.global_position = p.body.position + Vector3(2.4, 1.5, -0.9); g.cam.look_at(p.body.position + Vector3.UP * 1.0)
+		for x in g.cam.get_children(): if x is Node3D and not x is Light3D: x.hide()
+		if g.gun: g.gun.hide()
+		await delay(0.2); await foto("m_traje"); cerrar("m"); return
+	if gr == "p":  # portada del modo
+		T.d.paso = 2; T.noche = 0.55
+		ir(p, Vector3(-95.5, 0, -6.5), Vector3(-108, 2.6, 1)); await delay(0.5)
+		for x in get_tree().root.find_children("*", "CanvasLayer", true, false): x.visible = false
+		for x in g.get_children(): if x is CanvasItem: x.visible = false
+		var f = preload("res://Figura.gd").new(); g.arena.add_child(f); f.dress({}, 3, 0, "ffae4a"); f.disfraz("soldado", "ffae4a")
+		f.position = g.arena.free_place(Vector3(-101.0, 0, 1.0)) - Vector3.UP * 1.06; f.rotation.y = -1.2
+		f.arm292(1, 0); await delay(0.4)
+		g.set_process(false); g.set_physics_process(false); if g.gun: g.gun.hide()
+		for x in g.cam.get_children(): if x is Node3D and not x is Light3D: x.hide()
+		g.cam.fov = 58; g.cam.global_position = Vector3(-97.2, 1.5, 7.5); g.cam.look_at(Vector3(-108.0, 2.6, 0.5))
+		await delay(0.2); await foto("portada"); cerrar("portada"); return
 	for v in V:
 		if T.d.paso != v[1]:
 			T.d.paso = v[1]; T.noche = T.oscuridad()
@@ -1969,3 +1993,26 @@ func trenguarda():
 	await trenlisto(true)
 	assert_ok(T.d.paso == 3 and T.d.bolsa == [5, 4, 3, 2, 1] and g.peers[1].kit == 4, "Continua: etapa %d bolsa %s kits %d en %s" % [T.d.paso, T.d.bolsa, g.peers[1].kit, g.peers[1].body.position.snappedf(0.1)])
 	cerrar("trenguarda")
+
+func trenmide(historia):
+	g.quality.limit = 0; g.quality.adaptive = false
+	g.quality.active = int(OS.get_environment("CAL")); g.quality.apply()
+	if historia: await trenlisto()
+	else: await sala(0, 5, 7)
+	p = g.peers[1]
+	for o in g.peers.values(): o.protect = 9999.0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0
+	for v in [[0, Vector3(-99, 0, 7), Vector3(-109, 2, -1)], [2, Vector3(5, 0, -79), Vector3(-3, 2.4, -85)], [4, Vector3(0, 0, 64), Vector3(0, 2.5, 88)], [5, Vector3(99, 0, 8), Vector3(109, 2, 1)]]:
+		if historia:
+			var T = g.tren
+			T.d.paso = v[0]; T.noche = T.oscuridad(); T.d.tren = 1.0 if v[0] == 5 else 0.0
+			for k in g.mobs.keys(): g.remove_mob(k)
+			T.poblar()
+			if v[0] == 5: for i in 7: T.criatura(Vector3(90 + i, 0, -8 + i * 2), 0, 4)
+		ir(p, v[1], v[2]); await delay(0.8)
+		var l = []
+		for i in 24:
+			ir(p, v[1], v[2]); var t = Time.get_ticks_usec(); await get_tree().process_frame; l.append((Time.get_ticks_usec() - t) / 1000.0)
+		l.sort()
+		print("RESULTADO07 mide etapa ", v[0], "  mediana ", snappedf(l[12], 0.1), " ms  dibujos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), "  triangulos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	cerrar("mide")

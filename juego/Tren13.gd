@@ -61,15 +61,16 @@ func setup(juego):
 	plan = u.label(c, "", 42, 28, 540, 35, 15, Color("7fe8ff"), true)
 	var t = u.label(c, "EL ÚLTIMO TREN", 40, 58, 560, 77, 58, u.PAPER, true)
 	t.add_theme_font_override("font", preload("res://OpenSans-CondBold.ttf"))
-	var l = u.label(c, "Nivel 1   ·   Bosque Rojo\n\nEl Consejo los envió a detener una amenaza antes de que cruce a nuestro mundo. El visor les dirá qué hacer.\n\nExploren, junten materiales, fabriquen, aguanten el frío y vuelvan al tren.", 43, 150, 520, 230, 19, u.GRAY, false)
+	var l = u.label(c, "Nivel 1   ·   Bosque Rojo\n\nEl Consejo los envió a detener una amenaza\nantes de que cruce a nuestro mundo.\nEl visor les dirá qué hacer.\n\nExploren, junten materiales, fabriquen,\naguanten el frío y vuelvan al tren.", 43, 150, 520, 230, 19, u.GRAY, false)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size = Vector2(530, 230)
 	seguir = u.button(c, "Continuar", 42, 410, 420, func(): empezar(true), true)
 	u.button(c, "Empezar desde el principio    ›", 42, 470, 420, func(): empezar(false))
 	u.button(c, "‹   Volver", 42, 530, 156, menu.hide)
 	menu.hide()
 func abrir(en_red):
 	lan = en_red
-	plan.text = "HISTORIA Y SUPERVIVENCIA     /     " + ("PATRULLA LAN   ·   2 A 4" if lan else "UN JUGADOR")
+	plan.text = "HISTORIA Y SUPERVIVENCIA     /     " + ("LAN   ·   LOS DEMÁS ENTRAN POR «LAN COOPERATIVA»" if lan else "UN JUGADOR")
 	var s = leer(lan)
 	seguir.visible = not s.is_empty()
 	if seguir.visible: seguir.text = "Continuar:  %d  ·  %s    ›" % [s.d.paso + 1, ETAPAS[s.d.paso]]
@@ -429,6 +430,15 @@ func puente():
 				return
 		return
 	var m = g.mobs.get(30002)
+	# Si le dispararon desde lejos o pasaron de largo, el visor falla igual: la historia nunca se queda pegada
+	if d.falla < -50.0:
+		var pasaron = false
+		for o in g.peers.values(): if o.dead <= 0 and o.body.position.z > 44.0: pasaron = true
+		if not m or m.hp <= 0 or pasaron:
+			d.falla = g.stage_time + 0.4
+			decir("VISOR   /   AMENAZA   ·   AMEN·ZA   ·   ·······", 3.0)
+			if m: m.role292 = 5; m.espera = 2.0
+			return
 	if m and m.role292 == 4:
 		var p = cerca(m.body.position, 8.5)
 		if p:

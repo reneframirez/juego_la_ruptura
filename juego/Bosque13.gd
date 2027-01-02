@@ -189,6 +189,9 @@ func farol(pos, color = "ffc47a"):
 	p.tubo(Vector3(0.68, 2.9, 0), Vector3(0.68, 3.16, 0), 0.13, 0.11, color, 15, 10)
 	p.tubo(Vector3(0.68, 3.16, 0), Vector3(0.68, 3.26, 0), 0.2, 0.06, "2c3132", 8, 10)
 	p.poner(a, pos, 0.0, 90.0)
+	var l = OmniLight3D.new()
+	l.light_color = Color(color); l.omni_range = 13.0; l.light_energy = 2.4; l.position = pos + Vector3(0, 2.9, 0)
+	a.add_child(l)
 func estacion():
 	letrero(Vector3(-101.5, 0, -11.5), PI / 2 - 0.5, "BOSQUE ROJO   ·   KM 312")
 	farol(Vector3(-104.6, 0, -11.0)); farol(Vector3(-104.6, 0, 11.6))

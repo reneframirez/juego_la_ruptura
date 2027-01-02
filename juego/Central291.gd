@@ -119,7 +119,7 @@ func setup(game):
 		var slash = panel(base, 60 + 9 * j, 31 + (2 - j) * 5, 5, 21 + j * 5, "ffbe6f")
 		slash.rotation = 0.38
 	condensed(base, "LA RUPTURA", 96, 19, 248, 52, 31, "faf7e9")
-	text(base, "0.12", 263, 25, 65, 42, 14, "e4be86", true)
+	text(base, "0.13", 263, 25, 65, 42, 14, "e4be86", true)
 	panel(base, 54, 88, 1172, 1, "cee3df42")
 	alias_name = button(base, "Mi perfil", 685, 24, 179, 43, open_profile)
 	button(base, "LAN cooperativa", 873, 24, 164, 43, open_lan)
@@ -159,7 +159,7 @@ func setup(game):
 	button(base, "Armas y práctica", 1036, 670, 188, 36, g.train, false, 14)
 	relocate(u.status, base, 501, 670, 517, 38)
 	u.status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	u.status.text = "En red, usen la misma edición 0.12 en todos los equipos."
+	u.status.text = "En red, usen la misma edición 0.13 en todos los equipos."
 	resume = resume_button(false, 351)
 	resume_net = resume_button(true, 422)
 	make_lan()
@@ -185,7 +185,7 @@ func choose(k):
 	headline.text = SERIES[k].to_upper()
 	chapter.add_theme_color_override("font_color", ink)
 	tag.color = ink
-	detail.text = ["Once años después del último convoy, alguien sigue\ntocando la campana. Encuentra la cápsula 312.", "Construye en Valle Cero y responde a las llamadas de\nArca y Ruptura. Evacúa o quédate a vivir en el valle.", "Cuatro modos y siete mapas. Elige tu equipo, invita\na tus amigos o completa la sala con bots.", "El Consejo los envió a salvar su mundo. Exploren, fabriquen,\naguanten la noche y vuelvan al tren.   NIVEL 1: BOSQUE ROJO"][k]
+	detail.text = ["Once años después del último convoy, alguien sigue\ntocando la campana. Encuentra la cápsula 312.", "Construye en Valle Cero y responde a las llamadas de\nArca y Ruptura. Evacúa o quédate a vivir en el valle.", "Cinco modos y ocho mapas. Elige tu equipo, invita\na tus amigos o completa la sala con bots.", "El Consejo los envió a salvar su mundo. Exploren, fabriquen,\naguanten la noche y vuelvan al tren.   NIVEL 1: BOSQUE ROJO"][k]
 	action.text = ["Jugar campaña     ›", "Explorar el valle     ›", "Configurar partida     ›", "Jugar solo     ›"][k]
 	action.add_theme_stylebox_override("normal", u.style(ink))
 	action.add_theme_stylebox_override("hover", u.style(ink.lightened(0.22)))
@@ -233,7 +233,7 @@ func secondary_action():
 	if mode == 3: g.tren.abrir(true)
 func open_lan():
 	if g.mode != "menu": return
-	u.status.text = "Todos deben usar 0.12."
+	u.status.text = "Todos deben usar 0.13."
 	lan.show()
 	u.address.grab_focus()
 	u.address.select_all()
@@ -242,7 +242,7 @@ func make_lan():
 	lan.mouse_filter = Control.MOUSE_FILTER_STOP
 	var b = panel(lan, 335, 160, 610, 394, "0c2029")
 	panel(b, 0, 0, 610, 3, "84dad8")
-	text(b, "RED LOCAL     /     0.12", 41, 29, 450, 38, 15, "83dbd9", true)
+	text(b, "RED LOCAL     /     0.13", 41, 29, 450, 38, 15, "83dbd9", true)
 	condensed(b, "Unirme a la patrulla", 39, 66, 511, 65, 45, "fff7ee")
 	text(b, "Escribe la IPv4 de la sala o usa la última y pulsa Enter.", 41, 132, 540, 38, 16, "bed5d6")
 	relocate(u.address, b, 41, 200, 330, 52)
@@ -322,7 +322,7 @@ func make_profile():
 	profile.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel(profile, 54, 93, 1172, 1, "45626a")
 	condensed(profile, "MI BRIGADA", 54, 17, 520, 65, 42, "f1f4eb")
-	text(profile, "IDENTIDAD     /     0.12", 329, 30, 414, 44, 15, "ffcd8a", true)
+	text(profile, "IDENTIDAD     /     0.13", 329, 30, 414, 44, 15, "ffcd8a", true)
 	button(profile, "Volver", 1085, 25, 141, 43, close_profile)
 	var r = g.record23
 	text(profile, "NOMBRE", 56, 118, 366, 32, 14, "93cecf", true)
@@ -333,9 +333,9 @@ func make_profile():
 	relocate(r.access, profile, 56, 322, 577, 44)
 	text(profile, "UNIFORME DE CAMPAÑA Y SUPERVIVENCIA", 56, 395, 565, 35, 15, "93cecf", true)
 	for j in 6:
-		var x = 56 + j * 98
-		var b = button(profile, ARMOR[j], x, 444, 92, 54, select_suit.bind(j), false, 14)
-		panel(b, 0, 0, 92, 4, TONE[j])
+		var x = 56 + (j % 3) * 196
+		var b = button(profile, ARMOR[j], x, 430 + int(j / 3) * 45, 184, 39, select_suit.bind(j), false, 15)
+		panel(b, 0, 0, 184, 3, TONE[j])
 		variants.append(b)
 	text(profile, "Retícula", 56, 528, 112, 43, 16, "e2e9ea", true)
 	cross = OptionButton.new()
